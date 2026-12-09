@@ -1,9 +1,123 @@
-# Decizii — ULBooks
+# Decizii — UBook
 
 <!-- graffino-agentic:begin v1 -->
 > Reguli obligatorii pentru cod. Stări: `approved`, `proposed`, `superseded-by <ID>`. Cere aprobarea utilizatorului la adăugare sau modificare.
 <!-- graffino-agentic:end -->
 
+Proiectul a fost redenumit din ULBooks în UBook la 2026-12-09. Mențiunile din deciziile aprobate păstrează denumirea folosită la momentul aprobării.
+
 ## Index
+- D-001 · Un repository cu aplicații web și API distincte
+- D-002 · Autentificare prin e-mail instituțional verificat și sesiune MySQL
+- D-003 · Rolurile Student și Administrator și limitele accesului administrativ
+- D-004 · Prisma ORM 7 și migrări MySQL versionate
+- D-005 · Hash-ul parolelor cu bcrypt
+- D-006 · Fluxul inițial Hello + login
+- D-007 · Configurația inițială a autentificării
+- D-008 · Identitatea vizuală și design tokens UBook
+- D-009 · Paleta „Totul în cerneală” pentru UBook
+
+### [Hosting](decisions/hosting.md)
+- D-010 · Găzduire planificată pe AWS EC2
+- D-011 · Configurația EC2 aprobată pentru UBook
+- D-012 · Publicarea inițială prin HTTPS pe IPv4 static
 
 ---
+
+## D-001 · Un repository cu aplicații web și API distincte
+- **Status:** approved
+- **Date:** 2026-12-08
+- **Rule:** ULBooks folosește un singur repository GitHub. `apps/web` conține frontendul React cu TypeScript, iar `apps/api` conține backendul Node.js cu NestJS. Backendul este modular, fără microservicii. MySQL rulează ca serviciu separat, cu volum persistent. Dezvoltarea locală folosește Docker Compose. În producție, frontendul și API-ul sunt disponibile pe același domeniu.
+- **Why:** Un singur istoric simplifică verificarea schimbărilor care traversează frontendul, API-ul și baza de date. Un backend modular permite aplicarea regulilor tranzacționale fără coordonare între microservicii.
+- **Rejected:** Repository-uri separate pentru web și API, din cauza efortului suplimentar de coordonare a schimbărilor și verificărilor.
+- **Evidence:** Conversația proiectului din 2026-12-08, aprobarea explicită a utilizatoarei privind arhitectura ULBooks.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-08
+
+## D-002 · Autentificare prin e-mail instituțional verificat și sesiune MySQL
+- **Status:** approved
+- **Date:** 2026-12-08
+- **Rule:** ULBooks autentifică exclusiv conturi cu e-mail instituțional verificat și parolă proprie, stocată numai ca hash. Sesiunea este gestionată pe server și stocată în MySQL. Cookie-ul de sesiune folosește `HttpOnly`, `Secure` în producție și `SameSite=Lax`. Serverul aplică protecție CSRF pentru operațiile care schimbă date și limitează încercările de autentificare.
+- **Why:** Verificarea confirmă accesul la căsuța instituțională. Sesiunea gestionată pe server permite revocarea accesului, iar MySQL păstrează sesiunile fără un serviciu suplimentar.
+- **Rejected:** Integrarea cu autentificarea Microsoft a universității, exclusă explicit de utilizatoare.
+- **Evidence:** Conversația proiectului din 2026-12-08, aprobarea explicită a mecanismului și a măsurilor de protecție.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-08
+
+## D-003 · Rolurile Student și Administrator și limitele accesului administrativ
+- **Status:** approved
+- **Date:** 2026-12-08
+- **Rule:** Studentul își gestionează anunțurile și lista de dorințe, rezervă materiale, participă la schimburi și conversații și trimite raportări. Administratorul examinează și soluționează raportări, ascunde sau restabilește anunțuri, suspendă sau reactivează conturi și gestionează discipline și bibliografii. Administratorul consemnează sursele catalogului și arhivează intrările pentru a păstra legăturile existente. La suspendarea unui cont se revocă sesiunile active. Atribuirea rolului Administrator este controlată separat. Serverul verifică rolul și accesul la resursă.
+- **Rule:** Conversațiile sunt accesibile participanților. Administratorul poate vedea doar mesajul selectat și transmis explicit ca dovadă. Înainte de trimitere, interfața informează studentul că mesajul selectat devine vizibil Administratorului.
+- **Rule:** Acțiunile administrative se înregistrează cu autor, dată și motiv.
+- **Why:** Permisiunile permit soluționarea raportărilor și administrarea catalogului, limitează expunerea conversațiilor și păstrează istoricul deciziilor administrative.
+- **Evidence:** Conversația proiectului din 2026-12-08, aprobarea explicită a rolurilor, permisiunilor, informării studentului și înregistrării acțiunilor.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-08
+
+## D-004 · Prisma ORM 7 și migrări MySQL versionate
+- **Status:** approved
+- **Date:** 2026-12-09
+- **Rule:** Folosește o versiune stabilă Prisma ORM 7 compatibilă cu MySQL și versiunea Node.js aleasă. Păstrează schema și migrările în `apps/api/prisma/`. Accesul din NestJS trece printr-un modul comun cu o instanță `PrismaClient` per proces.
+- **Rule:** Revizuiește SQL-ul generat și versionează migrările. Aplică același istoric în CI, pe MySQL de test, și la deploy, înainte de pornirea noii versiuni.
+- **Rule:** Folosește MySQL Workbench pentru inspectare și administrare. Schimbările de schemă trec prin migrări versionate. Păstrează datele sintetice de test separat de datele reale folosite în producție.
+- **Why:** Prisma oferă un client TypeScript și un flux cunoscut de utilizatoare. Istoricul comun de migrări permite reproducerea structurii bazei în test și producție.
+- **Rejected:** TypeORM ar introduce o unealtă suplimentară de învățat pentru prima livrare.
+- **Evidence:** Conversația proiectului din 2026-12-09, aprobarea explicită a Prisma ORM 7 și a fluxului MySQL.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-09
+
+## D-005 · Hash-ul parolelor cu bcrypt
+- **Status:** approved
+- **Date:** 2026-12-09
+- **Rule:** Folosește bcrypt cu un factor de cost de minimum 10. Validează limita de 72 de octeți UTF-8 pe server înainte de hash. Respinge parolele care depășesc limita. Măsoară performanța pentru factorul de cost ales.
+- **Why:** Utilizatoarea poate explica algoritmul și verificările la susținere. Validarea împiedică trunchierea silențioasă a parolelor.
+- **Rejected:** Argon2id, în favoarea unei tehnologii pe care utilizatoarea o cunoaște deja.
+- **Evidence:** Conversația proiectului din 2026-12-09, aprobarea explicită a bcrypt și a pragurilor de validare.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-09
+
+## D-006 · Fluxul inițial Hello + login
+- **Status:** approved
+- **Date:** 2026-12-09
+- **Rule:** Prima versiune include o pagină publică în română, înregistrare, confirmarea adresei instituționale, autentificare, o pagină protejată și deconectare. Conturile înregistrate primesc rolul Student. Rolul Administrator se atribuie prin procesul controlat stabilit pentru evaluare.
+- **Rule:** Serverul verifică domeniul dintr-o listă configurabilă și trimite un link de confirmare cu utilizare unică și expirare. Testează domeniile neacceptate, autentificarea înainte și după confirmare și invalidarea sesiunii la deconectare.
+- **Rule:** Verifică live livrarea e-mailului de confirmare și conexiunea MySQL prin `/api/health`.
+- **Why:** Jalonul inițial cere un flux complet de autentificare, verificabil atât în CI, cât și pe URL-ul public.
+- **Evidence:** Conversația proiectului din 2026-12-09, aprobarea explicită a funcționalităților primei versiuni.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-09
+
+## D-007 · Configurația inițială a autentificării
+- **Status:** approved
+- **Date:** 2026-12-09
+- **Rule:** Verifică domeniul adresei prin potrivire exactă cu lista configurată pe server. Linkul de confirmare expiră după 60 de minute și poate fi folosit o singură dată. Stochează hash-ul tokenului în MySQL. Limitează retrimiterile și invalidează linkul anterior la emiterea unuia nou.
+- **Rule:** Pornește cu bcrypt la factorul de cost 10 și măsoară latența înainte de creșterea lui. Limitează autentificarea la 5 încercări eșuate în 15 minute per pereche cont–IP, cu o limită separată per IP, calibrată pentru rețele partajate. Mesajele de eroare nu dezvăluie existența contului.
+- **Rule:** Sesiunea expiră după cel mult 8 ore de la autentificare sau după 30 de minute de inactivitate. Regenerează identificatorul sesiunii la autentificare. Invalidează sesiunea pe server la deconectare și sesiunile active la suspendarea contului.
+- **Rule:** Confirmă domeniile eligibile, expeditorul și livrarea prin Brevo înainte de configurarea live. Folosește o căsuță de test locală și un expeditor de test în CI. Confirmă accesul evaluatorului la cele două roluri înainte de a finaliza conturile de evaluare.
+- **Why:** Valorile inițiale limitează reutilizarea linkurilor, încercările repetate și expunerea sesiunilor pe calculatoare partajate. Verificarea livrării și a eligibilității permite validarea fluxului instituțional real.
+- **Evidence:** Conversația proiectului din 2026-12-09, aprobarea configurației de pornire și menținerea verificărilor pentru domenii, Brevo și evaluator.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-09
+
+## D-008 · Identitatea vizuală și design tokens UBook
+- **Status:** approved
+- **Date:** 2026-12-09
+- **Rule:** UBook combină navigarea și acțiunile din „Schimb în campus” cu prezentarea editorială din „Raftul comun”. Folosește paleta light și dark, tipografia, dimensiunile, spațierea, contururile, focusul și stările definite în [DESIGN.md](../design/DESIGN.md).
+- **Rule:** Logo-ul combină o carte deschisă cu litera U și un colț de pagină ridicat. Folosește Bricolage Grotesque pentru titluri, Atkinson Hyperlegible Next pentru interfață și iconițe Lucide pentru controale.
+- **Rule:** Proiectează pentru WCAG 2.2 AA și pentru telefon, tabletă și desktop. Folosește componente consecvente, etichete persistente, feedback în română și mișcare redusă conform preferinței utilizatorului.
+- **Why:** Identitatea comună leagă materialele de studiu de un flux simplu de navigare și schimb între studenți.
+- **Evidence:** Conversația proiectului din 2026-12-09, aprobarea tokenurilor, paletei, tipografiei, componentelor și conceptului logo.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-09
+
+## D-009 · Paleta „Totul în cerneală” pentru UBook
+- **Status:** approved
+- **Date:** 2026-12-09
+- **Rule:** Aplică paleta C, „Totul în cerneală”, în temele light și dark, conform [DESIGN.md](../design/DESIGN.md). Diferențiază vânzarea prin ambră, schimbul prin prună temperată și oferirea gratuită prin verde, fiecare cu text și iconiță. Folosește culoarea de text secundar pentru placeholder.
+- **Rule:** Alegerea actualizează paleta aprobată inițial în D-008. Sigla, tipografia, regulile componentelor și ilustrațiile albastre aprobate rămân parte din identitate.
+- **Why:** Suprafețele neutre scot în evidență materialele, iar accentele distincte ajută studenții să scaneze tipurile de oferte.
+- **Rejected:** Variantele A și B rămân în comparația de palete. Utilizatoarea a ales explicit varianta C.
+- **Evidence:** Conversația proiectului din 2026-12-09, alegerea și aprobarea explicită a variantei C.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-09

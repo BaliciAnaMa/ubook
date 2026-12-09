@@ -1,4 +1,4 @@
-# AGENTS.md — ULBooks
+# AGENTS.md — UBook
 
 <!-- graffino-agentic:begin v1 -->
 ## Cum lucrăm
@@ -69,7 +69,9 @@ respinsă doar dacă ai dovezi noi. Consemnează propunerile respinse și motive
 <!-- graffino-agentic:end -->
 
 ## 1. Proiectul
-ULBooks este un proiect individual. Scopul aplicației și publicul sunt în [întrebările deschise](docs/agents/OPEN-QUESTIONS.md).
+**UBook (University Book) – Bursa studențească de cărți și materiale de studiu** este proiectul individual P64 pentru disciplina Tehnologii Web II, Facultatea de Inginerie, ULBS. Prima versiune se adresează studenților facultății.
+
+Slogan propus: „Cărțile circulă. Cunoașterea rămâne.”
 
 ## 2. Tehnologii și comenzi
 Stack-ul și comenzile aplicației rămân de stabilit.
@@ -80,14 +82,14 @@ Verifică registrul cu `python3 docs/agents/tools/ledger-lint.py`.
 - `.claude/skills/` conține fluxurile plan și build.
 - `docs/agents/` conține registrul, arhitectura și ghidul de lucru.
 
-## 4. Reguli ULBooks
+## 4. Reguli UBook
 - Scrie în română documentația, comentariile din cod, mesajele commit-urilor și explicațiile.
 - Folosește limba română pentru textele interfeței aplicației.
 - Păstrează denumirile tehnice, câmpurile, identificatorii și structura fișierelor cerute de Graffino.
 - Cere aprobarea explicită a utilizatorului înainte de implementarea aplicației, commit sau push.
 
 ## 5. Lansare
-Ramura inițială este `main`. Procedurile de lansare și deploy rămân de stabilit.
+Ramura inițială este `main`. Găzduirea este planificată pe AWS EC2 conform D-010. Configurația instanței și procedura de deploy rămân de stabilit.
 
 ## 6. Criterii de finalizare
 - Verifică registrul după modificări.

@@ -1,4 +1,4 @@
-# CONTEXT — vocabularul ULBooks
+# CONTEXT — vocabularul UBook
 
 <!-- graffino-agentic:begin v1 -->
 > Folosește termenii aprobați în sensul definit aici. Respectă sinonimele marcate cu `Avoid`.
