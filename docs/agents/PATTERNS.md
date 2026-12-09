@@ -1,4 +1,4 @@
-# Tipare — ULBooks
+# Tipare — UBook
 
 <!-- graffino-agentic:begin v1 -->
 > Aplică tiparele `approved`. Poți adăuga tipare `candidate`. Cere aprobarea utilizatorului pentru promovare.

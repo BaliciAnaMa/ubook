@@ -1,4 +1,4 @@
-# Tipare înlocuite — ULBooks
+# Tipare înlocuite — UBook
 
 <!-- graffino-agentic:begin v1 -->
 > Consultă tiparele înlocuite pentru context istoric. Validatorul actualizează fișierul cu `--fix`.

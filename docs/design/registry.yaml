@@ -1,0 +1,212 @@
+# Registrul ecranelor și componentelor UBook.
+# O intrare draft cu design_ref null planifică ecranul. Mockup-ul se aprobă înainte de implementare.
+designs:
+  - id: DS-ubook-home
+    kind: screen
+    title: Pagina principală publică
+    source: null
+    screenshots: []
+    design_ref: mocks/DS-ubook-home.html
+    status: approved
+  - id: DS-ubook-register
+    kind: screen
+    title: Înregistrare
+    source: null
+    screenshots: []
+    design_ref: mocks/DS-ubook-register.html
+    status: approved
+  - id: DS-ubook-confirm
+    kind: screen
+    title: Confirmarea adresei instituționale
+    source: null
+    screenshots: []
+    design_ref: mocks/DS-ubook-confirm.html
+    status: approved
+  - id: DS-ubook-login
+    kind: screen
+    title: Autentificare
+    source: null
+    screenshots: []
+    design_ref: mocks/DS-ubook-login.html
+    status: approved
+  - id: DS-ubook-account
+    kind: screen
+    title: Pagina protejată
+    source: null
+    screenshots: []
+    design_ref: mocks/DS-ubook-account.html
+    status: approved
+  - id: DS-ubook-explore
+    kind: screen
+    title: Explorează materialele
+    source: null
+    screenshots: []
+    design_ref: mocks/DS-ubook-explore.html
+    status: approved
+  - id: DS-ubook-detail
+    kind: screen
+    title: Detaliile materialului
+    source: null
+    screenshots: []
+    design_ref: mocks/DS-ubook-detail.html
+    status: approved
+  - id: DS-ubook-palette-review
+    kind: foundation
+    title: Compararea paletelor propuse
+    source: null
+    screenshots: []
+    design_ref: mocks/palete-ubook.html
+    status: draft
+  - id: DS-ubook-listing-editor
+    kind: screen
+    title: Editor de anunț și imagini
+    source: null
+    screenshots: []
+    design_ref: null
+    status: draft
+    notes: >-
+      Creare și editare proprie. Disciplină, bibliografie, material, ediție, stare, preț, vânzare, schimb, oferire gratuită și previzualizarea imaginilor.
+  - id: DS-ubook-subjects
+    kind: screen
+    title: Catalogul disciplinelor
+    source: null
+    screenshots: []
+    design_ref: null
+    status: draft
+    notes: >-
+      Navigare pe facultate, program și an de studiu, cu date din programa verificată.
+  - id: DS-ubook-subject
+    kind: screen
+    title: Pagina disciplinei și bibliografia
+    source: null
+    screenshots: []
+    design_ref: null
+    status: draft
+    notes: >-
+      Bibliografia, materialele disponibile și costul mediu. Formula costului mediu se aprobă separat.
+  - id: DS-ubook-wishlist
+    kind: screen
+    title: Lista de dorințe
+    source: null
+    screenshots: []
+    design_ref: null
+    status: draft
+    notes: >-
+      Adăugare, editare și eliminare de dorințe asociate materialelor. Acces la potrivirile disponibile.
+  - id: DS-ubook-notifications
+    kind: screen
+    title: Notificări și potriviri
+    source: null
+    screenshots: []
+    design_ref: null
+    status: draft
+    notes: >-
+      Potriviri cu lista de dorințe, propuneri de schimb și actualizări de rezervare. Stări citit, necitit și fără notificări.
+  - id: DS-ubook-reservations
+    kind: screen
+    title: Rezervări și predare în campus
+    source: null
+    screenshots: []
+    design_ref: null
+    status: draft
+    notes: >-
+      Rezervă, vezi termenul, tratează conflictul sau expirarea și confirmă predarea. Afișează starea confirmării fiecărui participant.
+  - id: DS-ubook-messages
+    kind: screen
+    title: Conversații private
+    source: null
+    screenshots: []
+    design_ref: null
+    status: draft
+    notes: >-
+      Listă de conversații, mesaje și acces doar pentru participanți. Permite selectarea unui mesaj pentru raportare.
+  - id: DS-ubook-ratings
+    kind: screen
+    title: Evaluarea participanților
+    source: null
+    screenshots: []
+    design_ref: null
+    status: draft
+    notes: >-
+      Evaluare disponibilă după confirmarea predării de către ambii participanți.
+  - id: DS-ubook-report
+    kind: screen
+    title: Formular de raportare
+    source: null
+    screenshots: []
+    design_ref: null
+    status: draft
+    notes: >-
+      Motiv, dovadă și confirmare. Înainte de trimitere, informează explicit că mesajul selectat devine vizibil Administratorului.
+  - id: DS-ubook-exchanges
+    kind: screen
+    title: Schimburi circulare
+    source: null
+    screenshots: []
+    design_ref: null
+    status: draft
+    notes: >-
+      Listă de propuneri și starea fiecărei propuneri pentru schimburi între doi sau trei studenți.
+  - id: DS-ubook-exchange-detail
+    kind: screen
+    title: Detalii schimb circular
+    source: null
+    screenshots: []
+    design_ref: null
+    status: draft
+    notes: >-
+      Variante de diagramă pentru doi și trei participanți. Arată materialele, traseul fiecăruia, confirmările individuale și rezultatul. Regula pentru refuz depinde de interviuri.
+  - id: DS-ubook-admin-students
+    kind: screen
+    title: Administrator · Conturi studenți
+    source: null
+    screenshots: []
+    design_ref: null
+    status: draft
+    notes: >-
+      Caută și filtrează după stare. Suspendă sau reactivează cu motiv. Suspendarea revocă sesiunile conform deciziei privind rolurile.
+  - id: DS-ubook-admin-listings
+    kind: screen
+    title: Administrator · Anunțuri
+    source: null
+    screenshots: []
+    design_ref: null
+    status: draft
+    notes: >-
+      Caută și filtrează anunțurile. Ascunde sau restabilește cu motiv și afișează starea.
+  - id: DS-ubook-admin-reports
+    kind: screen
+    title: Administrator · Raportări
+    source: null
+    screenshots: []
+    design_ref: null
+    status: draft
+    notes: >-
+      Tabel și detaliu cu soluționare motivată. Afișează doar mesajul transmis explicit ca dovadă, fără acces general la conversații.
+  - id: DS-ubook-admin-subjects
+    kind: screen
+    title: Administrator · Discipline
+    source: null
+    screenshots: []
+    design_ref: null
+    status: draft
+    notes: >-
+      Adaugă, corectează și arhivează discipline, cu filtre după program și an și cu sursa consemnată.
+  - id: DS-ubook-admin-bibliography
+    kind: screen
+    title: Administrator · Bibliografii
+    source: null
+    screenshots: []
+    design_ref: null
+    status: draft
+    notes: >-
+      Gestionează referințele bibliografice cu surse verificabile. Arhivarea păstrează relațiile existente.
+  - id: DS-ubook-admin-audit
+    kind: screen
+    title: Administrator · Istoricul acțiunilor
+    source: null
+    screenshots: []
+    design_ref: null
+    status: draft
+    notes: >-
+      Tabel cu autor, dată și motiv. Caută și filtrează acțiunile administrative.
