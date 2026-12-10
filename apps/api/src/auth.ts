@@ -159,10 +159,12 @@ export class Auth {
     const token = createToken();
     const now = new Date();
     const send = await this.database.client.$transaction(async tx => {
+      const eligible = { email, OR: [{ setupHash: null }, { expiresAt: { lte: now } }] };
+      if (!await tx.pendingRegistration.findFirst({ where: eligible, select: { email: true } })) return false;
       const allowed = await consumeAttempt(tx, hashAttempt(`resend:${email}`, this.config.sessionSecret), hour, 3, now);
       if (!allowed) return false;
       const updated = await tx.pendingRegistration.updateMany({
-        where: { email, OR: [{ setupHash: null }, { expiresAt: { lte: now } }] },
+        where: eligible,
         data: { verificationHash: hashToken(token), setupHash: null, expiresAt: new Date(now.getTime() + hour) },
       });
       return updated.count === 1;

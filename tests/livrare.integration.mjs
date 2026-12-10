@@ -19,4 +19,5 @@ test('Rutele private au noindex și rutele necunoscute răspund HTTP 404', async
     assert.match(response.headers.get('x-robots-tag') ?? '', /noindex/);
   }
   assert.equal((await fetch(base + '/ruta-necunoscuta')).status, 404);
+  assert.equal((await fetch(base + '/assets/inexistent.js', { headers: { Accept: 'text/html' } })).status, 404);
 });

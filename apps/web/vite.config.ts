@@ -28,8 +28,9 @@ function localDelivery(): Plugin {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ isPreview }) => ({
+  appType: isPreview ? 'mpa' : 'spa',
   plugins: [react(), localDelivery()],
   server: { proxy },
   preview: { proxy },
-});
+}));

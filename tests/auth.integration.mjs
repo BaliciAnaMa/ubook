@@ -62,7 +62,7 @@ test('Parola prea scurtă și parola care depășește 72 de octeți sunt refuza
 test('Parametrul rolului nu poate acorda drepturi administrative la înscriere', async () => {
   const send = client();
   await send('auth/csrf');
-  assert.equal((await send('auth/register', 'POST', { email: email(), password, role: 'ADMINISTRATOR' })).status, 400);
+  assert.equal((await send('auth/register', 'POST', { email: email(), role: 'ADMINISTRATOR' })).status, 400);
 });
 
 test('Confirmarea este obligatorie și de unică folosință, iar deconectarea revocă sesiunea', async () => {
@@ -260,4 +260,22 @@ test('Măsoară autentificarea concurentă și verifică limita atomică MySQL',
   await measure('IP și adresă comune', Array(8).fill(sharedAddress), Array(8).fill(same), [401, 401, 401, 401, 401, 429, 429, 429]);
   await measure('IP comun, adrese distincte', Array.from({ length: 5 }, email), Array(5).fill(same), Array(5).fill(401));
   await measure('IP-uri și adrese distincte', Array.from({ length: 5 }, email), Array.from({ length: 5 }, (_, i) => `2001:db8:${segment}::${i + 2}`), Array(5).fill(401));
+});
+
+test('Retrimiterea pentru o adresă fără înscriere nu creează un contor persistent', async () => {
+  const { loadConfig } = await import('../apps/api/dist/config.js');
+  const { createPrisma } = await import('../apps/api/dist/database.js');
+  const { hashAttempt } = await import('../apps/api/dist/security.js');
+  const config = loadConfig();
+  const db = createPrisma(config.databaseUrl);
+  const address = email();
+  const send = client();
+  await send('auth/csrf');
+  try {
+    assert.equal((await send('auth/resend', 'POST', { email: address })).status, 202);
+    const key = hashAttempt(`resend:${address}`, config.sessionSecret);
+    assert.equal(await db.authAttempt.findUnique({ where: { key } }), null);
+  } finally {
+    await db.$disconnect();
+  }
 });

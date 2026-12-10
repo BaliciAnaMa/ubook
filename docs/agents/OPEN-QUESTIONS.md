@@ -21,6 +21,7 @@
 - Q-011 · Ce configurație EC2 se încadrează în creditul disponibil? · _answered_
 - Q-012 · Cum legăm confirmarea adresei de persoana care a ales parola? · _answered_
 - Q-013 · Ce subdomeniu gratuit va folosi UBook? · _investigating_
+- Q-014 · Cât păstrăm înregistrările de autentificare expirate? · _investigating_
 
 ---
 
@@ -105,3 +106,10 @@
 - **Who answers:** Responsabilul proiectului
 - **Proposed answer:** Verifică disponibilitatea în Duck DNS pentru `ubook-studenti.duckdns.org`. La interogarea DNS publică din 2026-12-10, `ubook.duckdns.org` avea deja un record A, iar alternativa răspundea NXDOMAIN. Răspunsul NXDOMAIN nu confirmă disponibilitatea în contul furnizorului.
 - **Owner note:** După aprobare, folosește IPv4-ul Elastic IP existent, HTTPS automat Caddy cu datele de certificat pe volumul existent și actualizează `APP_ORIGIN`. Nu sunt necesare un domeniu cumpărat sau resurse AWS suplimentare.
+
+## Q-014 · Cât păstrăm înregistrările de autentificare expirate?
+- **Status:** investigating
+- **Blocks:** Lansarea cu date ale studenților și definirea curățării automate.
+- **Who answers:** Responsabilul proiectului
+- **Proposed answer:** Stabilește separat retenția pentru cererile de înscriere expirate, sesiunile expirate și contoarele de autentificare. Ștergerea automată trebuie să păstreze ferestrele active și să evite afectarea istoricului administrativ.
+- **Owner note:** Review-ul PR a identificat că expirarea este verificată la acces, iar rândurile expirate rămân în MySQL. Baza folosită de CI conține date sintetice și este recreată la fiecare rulare.
