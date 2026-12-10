@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 350 84" role="img" aria-label="UBook. Cărțile circulă. Cunoașterea rămâne.">
+<g><rect x="2" y="2" width="60" height="60" rx="14" fill="#204e6b"/>
+  <path d="M32 44c-6-5-14-6-21-5V23c8-1 15 1 21 6 6-5 13-7 21-6v16c-7-1-15 0-21 5Zm0-15v15" fill="none" stroke="#f4f8ff" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M19 18c6-7 15-8 22-4l4 4m-1-7 1 7-7 1M45 47c-6 7-15 8-22 4l-4-4m1 7-1-7 7-1" fill="none" stroke="#ffce91" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g font-family="system-ui,sans-serif"><text x="77" y="42" font-size="38" font-weight="750" fill="#f3f6ff">UBook</text><text x="77" y="64" font-size="17" fill="#bac7db">Cărțile circulă. Cunoașterea rămâne.</text></g>
+</svg>

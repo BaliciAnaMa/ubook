@@ -75,3 +75,17 @@ Ecranele administrative din registru aplică D-003 și folosesc paleta, sigla, t
 | Administrare conform D-003 | `DS-ubook-admin-students`, `DS-ubook-admin-listings`, `DS-ubook-admin-reports`, `DS-ubook-admin-subjects`, `DS-ubook-admin-bibliography`, `DS-ubook-admin-audit` |
 
 Registrul acoperă suprafețele de interfață, inclusiv notificările generate de job și starea rezervărilor concurente. Deduplicarea, garanția tranzacțională, redimensionarea, eliminarea EXIF, protecția datelor și configurarea facultății, a lungimii maxime a schimbului și a duratei rezervării rămân cerințe de implementare și verificare. Testele, interviurile, programa verificată, anunțurile reale și feedbackul sunt dovezi distincte de design. Un ecran cu `design_ref: null` este planificat și va primi mockup înainte de implementare.
+
+## Revizuirea Hello + Login · aprobată
+
+[Previzualizarea de revizuire](mocks/revizuire/index.html) reunește cinci ecrane și include alegerea parolei în pagina de confirmare. Selectorul de temă permite examinarea acelorași componente în ambele variante. [Variantele siglei](mocks/revizuire/sigla.html) includ sigla completă, sigla compactă și faviconul.
+
+| Rol | Light | Dark |
+|---|---|---|
+| Fundal și suprafață | `#F8F6F0` / `#FFFDFA` | `#121D2B` / `#1B2B3D` |
+| Text și text secundar | `#172A3E` / `#46596B` | `#F3F6FF` / `#BAC7DB` |
+| Acțiune principală și text | `#204E6B` / `#FFFFFF` | `#B8DAFA` / `#102A40` |
+| Albastru, salvie, caisă | `#E0EDF5`, `#E2EEE1`, `#F5E3D0` | `#253E55`, `#28443B`, `#50372A` |
+| Focus și contur | `#11659A` / `#75899A` | `#9BDCFF` / `#8295AC` |
+
+Controalele au o zonă de apăsare de minimum 44 px în formulare. Macheta portabilă folosește fonturi de sistem. Implementarea va reutiliza tipografia locală Bricolage Grotesque și Atkinson Hyperlegible Next. Registrul consemnează aprobarea din 10 decembrie 2026.

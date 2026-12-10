@@ -9,7 +9,7 @@
 
 ## Index
 - Q-001 · Care este scopul aplicației și cine o va folosi? · _answered_
-- Q-002 · Ce platformă și stack va folosi proiectul și va avea interfață grafică?
+- Q-002 · Ce platformă și stack va folosi proiectul și va avea interfață grafică? · _answered_
 - Q-003 · Care sunt comenzile pentru instalare, rulare, build, teste, lint și verificarea tipurilor?
 - Q-004 · Cum vor fi gestionate versiunile, lansarea și deploy-ul aplicației?
 - Q-005 · Ce furnizor de hosting va găzdui UBook? · _answered_
@@ -19,6 +19,9 @@
 - Q-009 · Cum primește evaluatorul acces la ambele roluri?
 - Q-010 · Ce algoritm va fi folosit pentru hash-ul parolelor? · _answered_
 - Q-011 · Ce configurație EC2 se încadrează în creditul disponibil? · _answered_
+- Q-012 · Cum legăm confirmarea adresei de persoana care a ales parola? · _answered_
+- Q-013 · Ce subdomeniu gratuit va folosi UBook? · _investigating_
+- Q-014 · Cât păstrăm înregistrările de autentificare expirate? · _investigating_
 
 ---
 
@@ -29,9 +32,11 @@
 - **Answer:** UBook este bursa de cărți și materiale de studiu pentru studenții Facultății de Inginerie, ULBS, realizată ca proiect individual P64 la Tehnologii Web II.
 
 ## Q-002 · Ce platformă și stack va folosi proiectul și va avea interfață grafică?
-- **Status:** open
+- **Status:** answered 2026-12-09
 - **Blocks:** Arhitectura, instrumentele și documentația de design.
 - **Who answers:** Responsabilul proiectului
+- **Answer:** Interfață web React cu TypeScript, backend NestJS pe Node.js 22 LTS, MySQL 8.4 și Prisma ORM 7.
+- **Recorded as:** D-001, D-004 și D-013.
 
 ## Q-003 · Care sunt comenzile pentru instalare, rulare, build, teste, lint și verificarea tipurilor?
 - **Status:** open
@@ -87,3 +92,24 @@
 - **Who answers:** Responsabilul proiectului
 - **Answer:** Configurația din D-011 și publicarea din D-012 au fost aprobate și aplicate pe contul `FREE` activ. IPv4-ul Elastic IP a fost alocat și asociat în Stockholm fără schimbarea planului. Estimarea include tariful integral pentru IPv4.
 - **Recorded as:** D-011 și D-012.
+
+## Q-012 · Cum legăm confirmarea adresei de persoana care a ales parola?
+- **Status:** answered 2026-12-10
+- **Blocks:** Deschiderea înregistrării publice în producție.
+- **Who answers:** Responsabilul proiectului
+- **Answer:** Utilizatorul introduce adresa instituțională, confirmă adresa prin link, alege parola și finalizează crearea contului înainte de autentificare. Se limitează inițierea înscrierii atât per IP, cât și per adresă, fără dezvăluirea existenței conturilor.
+- **Owner note:** Planul de implementare și validarea designului așteaptă aprobarea separată.
+
+## Q-013 · Ce subdomeniu gratuit va folosi UBook?
+- **Status:** investigating
+- **Blocks:** Configurarea adresei publice nominale și a certificatului aferent.
+- **Who answers:** Responsabilul proiectului
+- **Proposed answer:** Verifică disponibilitatea în Duck DNS pentru `ubook-studenti.duckdns.org`. La interogarea DNS publică din 2026-12-10, `ubook.duckdns.org` avea deja un record A, iar alternativa răspundea NXDOMAIN. Răspunsul NXDOMAIN nu confirmă disponibilitatea în contul furnizorului.
+- **Owner note:** După aprobare, folosește IPv4-ul Elastic IP existent, HTTPS automat Caddy cu datele de certificat pe volumul existent și actualizează `APP_ORIGIN`. Nu sunt necesare un domeniu cumpărat sau resurse AWS suplimentare.
+
+## Q-014 · Cât păstrăm înregistrările de autentificare expirate?
+- **Status:** investigating
+- **Blocks:** Lansarea cu date ale studenților și definirea curățării automate.
+- **Who answers:** Responsabilul proiectului
+- **Proposed answer:** Stabilește separat retenția pentru cererile de înscriere expirate, sesiunile expirate și contoarele de autentificare. Ștergerea automată trebuie să păstreze ferestrele active și să evite afectarea istoricului administrativ.
+- **Owner note:** Review-ul PR a identificat că expirarea este verificată la acces, iar rândurile expirate rămân în MySQL. Baza folosită de CI conține date sintetice și este recreată la fiecare rulare.

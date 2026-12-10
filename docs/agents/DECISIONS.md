@@ -16,6 +16,9 @@ Proiectul a fost redenumit din ULBooks în UBook la 2026-12-09. Mențiunile din 
 - D-007 · Configurația inițială a autentificării
 - D-008 · Identitatea vizuală și design tokens UBook
 - D-009 · Paleta „Totul în cerneală” pentru UBook
+- D-013 · Versiunile runtime și regulile Hello + Login
+- D-014 · Confirmarea instituțională înainte de stabilirea parolei
+- D-015 · Identitatea vizuală revizuită a primei versiuni UBook
 
 ### [Hosting](decisions/hosting.md)
 - D-010 · Găzduire planificată pe AWS EC2
@@ -121,3 +124,32 @@ Proiectul a fost redenumit din ULBooks în UBook la 2026-12-09. Mențiunile din 
 - **Evidence:** Conversația proiectului din 2026-12-09, alegerea și aprobarea explicită a variantei C.
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-09
+
+## D-013 · Versiunile runtime și regulile Hello + Login
+- **Status:** approved
+- **Date:** 2026-12-09
+- **Rule:** Folosește Node.js 22 LTS, React, NestJS, MySQL 8.4 și Prisma ORM 7. Rulează integrarea în CI cu MySQL real.
+- **Rule:** Parola are minimum 15 caractere și maximum 72 de octeți UTF-8. Permite cel mult trei solicitări de retrimitere pe oră per cont. Conturile publice primesc rolul Student și nu pot alege rolul Administrator.
+- **Why:** Valorile fixe fac verificabil contractul Hello + Login, păstrând același motor de baze de date în dezvoltare și CI.
+- **Evidence:** Clarificările explicite ale utilizatoarei la aprobarea implementării Hello + Login.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-09
+
+## D-014 · Confirmarea instituțională înainte de stabilirea parolei
+- **Status:** approved
+- **Date:** 2026-12-10
+- **Rule:** Înscrierea începe numai cu adresa eligibilă. Confirmarea explicită consumă tokenul de e-mail și permite stabilirea parolei timp de 15 minute. Crearea sau activarea contului Student și consumarea permisiunii se fac atomic. Urmează autentificarea separată.
+- **Rule:** Limitele inițierii sunt configurabile și pornesc de la 20 de solicitări pe IP și trei pe adresă într-o oră. Răspunsul pentru adrese eligibile este generic. Linkul de confirmare expiră după o oră, iar retrimiterea rămâne limitată la trei solicitări pe oră per adresă.
+- **Why:** Persoana care deține căsuța alege parola. Limitele acoperă atât expedierea către o adresă, cât și înscrierile inițiate de la aceeași sursă.
+- **Evidence:** Aprobarea explicită a Q-012 și a planului de revizuire. Detaliază fluxul inițial din D-006 și D-007.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-10
+
+## D-015 · Identitatea vizuală revizuită a primei versiuni UBook
+- **Status:** approved
+- **Date:** 2026-12-10
+- **Rule:** Cele cinci ecrane Hello + Login folosesc paleta și variantele de siglă din revizuirea aprobată, inclusiv faviconul SVG, sigla compactă și sigla completă în ambele teme. Titlul public este „UBook – Bursa de cărți și materiale între studenți”.
+- **Why:** Cartea deschisă și săgețile exprimă circulația materialelor, iar accentele de culoare diferențiază secțiunile.
+- **Evidence:** Aprobarea din 2026-12-10 și intrările DS pentru revizuirea Hello + Login din registrul de design.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-10

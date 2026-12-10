@@ -1,0 +1,75 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+enum Role {
+  STUDENT
+  ADMINISTRATOR
+}
+
+model Account {
+  id           String              @id @default(uuid()) @db.Char(36)
+  email        String              @unique @db.VarChar(254)
+  passwordHash String              @db.VarChar(60)
+  role         Role                @default(STUDENT)
+  verifiedAt   DateTime?
+  suspendedAt  DateTime?
+  createdAt    DateTime            @default(now())
+  verification VerificationToken?
+  sessions     Session[]
+  audit        AdministrativeAction[]
+}
+
+model VerificationToken {
+  accountId   String    @id @db.Char(36)
+  tokenHash   String    @unique @db.Char(64)
+  expiresAt   DateTime
+  account     Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+}
+
+model PendingRegistration {
+  email            String   @id @db.VarChar(254)
+  verificationHash String?  @unique @db.Char(64)
+  setupHash        String?  @unique @db.Char(64)
+  expiresAt        DateTime
+
+  @@index([expiresAt])
+}
+
+model Session {
+  tokenHash      String    @id @db.Char(64)
+  accountId      String    @db.Char(36)
+  expiresAt      DateTime
+  lastActivityAt DateTime
+  account        Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId])
+  @@index([expiresAt])
+}
+
+model AuthAttempt {
+  key          String   @id @db.Char(64)
+  windowStart  DateTime
+  count        Int      @default(0)
+
+  @@index([windowStart])
+}
+
+model AdministrativeAction {
+  id          String    @id @default(uuid()) @db.Char(36)
+  accountId   String    @db.Char(36)
+  actor       String    @db.VarChar(50)
+  action      String    @db.VarChar(50)
+  reason      String    @db.VarChar(255)
+  createdAt   DateTime  @default(now())
+  account     Account   @relation(fields: [accountId], references: [id], onDelete: Restrict)
+
+  @@index([accountId, createdAt])
+}

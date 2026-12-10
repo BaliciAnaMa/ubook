@@ -1,0 +1,35 @@
+# Candidat local pentru aplicație. APP_HOST și certificatele se configurează la lansarea aprobată.
+{$APP_HOST} {
+	root * /srv/ubook-web
+	encode zstd gzip
+	header X-Content-Type-Options nosniff
+
+	@api path /api /api/*
+	handle @api {
+		reverse_proxy api:3000
+	}
+
+	@private path /inregistrare /confirma-adresa /autentificare /cont
+	handle @private {
+		header X-Robots-Tag noindex
+		rewrite * /app.html
+		file_server
+	}
+
+	handle / {
+		rewrite * /index.html
+		file_server
+	}
+
+	handle /assets/* {
+		file_server
+	}
+
+	handle {
+		header X-Robots-Tag noindex
+		rewrite * /404.html
+		file_server {
+			status 404
+		}
+	}
+}
