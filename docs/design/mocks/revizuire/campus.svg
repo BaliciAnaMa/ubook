@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 390" role="img" aria-labelledby="titlu">
+  <title id="titlu">Cărți de curs și un carnet trec de la un student la altul</title>
+  <defs><pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#527c97" opacity=".25"/></pattern></defs>
+  <rect x="12" y="12" width="536" height="366" rx="24" fill="#dbeaf3"/>
+  <rect x="12" y="12" width="536" height="366" rx="24" fill="url(#grid)"/>
+  <circle cx="414" cy="114" r="52" fill="#f3c38e"/>
+  <path d="M91 245c23-92 112-152 229-154m-22-12 22 12-17 19M451 173c-25 112-120 167-224 162m17 14-17-14 17-15" fill="none" stroke="#204e6b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <g transform="translate(103 143) rotate(-13 92 59)">
+    <rect width="179" height="123" rx="8" fill="#255171"/>
+    <path d="M16 19H169V106H16Z" fill="#f9f2dc"/>
+    <path d="M16 12H165V100H16Z" fill="#346b8b"/>
+    <path d="M39 36H120M39 49H104M39 73H65" stroke="#f5eeee" fill="none" stroke-width="4"/>
+  </g>
+  <g transform="translate(267 168) rotate(13 87 65)">
+    <rect width="172" height="124" rx="8" fill="#4a664e"/>
+    <path d="M10 16H157V108H10Z" fill="#fff5df"/>
+    <path d="M18 10H155V102H18Z" fill="#8faf93"/>
+    <path d="M47 36H125M47 53H104" stroke="#243e31" fill="none" stroke-width="5"/>
+    <path d="M26 26H8m18 18H8m18 18H8m18 18H8" stroke="#243e31" fill="none" stroke-width="4"/>
+  </g>
+  <path d="M91 294H159M464 251H494M476 236V265" stroke="#204e6b" stroke-width="4" stroke-linecap="round"/>
+</svg>

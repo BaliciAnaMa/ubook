@@ -1,0 +1,41 @@
+{
+  "name": "@ubook/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "build": "npm run db:generate && tsc -p tsconfig.json",
+    "lint": "npm run typecheck",
+    "typecheck": "npm run db:generate && tsc -p tsconfig.json --noEmit",
+    "test": "node --import tsx --test --experimental-test-isolation=none test/*.test.ts",
+    "start": "node dist/main.js",
+    "dev": "npm run build && npm run start",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate deploy",
+    "db:admin": "node dist/admin-cli.js"
+  },
+  "dependencies": {
+    "@nestjs/common": "^11.0.0",
+    "@nestjs/core": "^11.0.0",
+    "@nestjs/platform-express": "^11.0.0",
+    "@prisma/adapter-mariadb": "^7.0.0",
+    "@prisma/client": "^7.0.0",
+    "bcrypt": "^6.0.0",
+    "dotenv": "^17.0.0",
+    "nodemailer": "^10.6.6",
+    "prisma": "^7.0.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
+    "@types/bcrypt": "^6.0.0",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.0.0",
+    "@types/nodemailer": "^7.0.0",
+    "tsx": "^4.0.0",
+    "typescript": "~5.9.0"
+  }
+}

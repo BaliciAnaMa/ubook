@@ -1,0 +1,77 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { tokenFor } from './mailpit.mjs';
+import { test } from 'node:test';
+import { chromium } from 'playwright';
+
+const url = process.env.APP_ORIGIN ?? 'http://localhost:5173';
+
+test('Navigarea publică și formularele sunt utilizabile la 320, 768 și 1280 px', async () => {
+  const browser = await chromium.launch();
+  try {
+    for (const width of [320, 768, 1280]) {
+      const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: 'reduce', colorScheme: 'light' });
+      await page.goto(url);
+      page.setDefaultTimeout(5000);
+      await page.getByRole('heading', { name: /Cărțile circulă/ }).waitFor();
+      await page.keyboard.press('Tab');
+      assert.ok(await page.evaluate(() => document.activeElement?.matches(':focus-visible')));
+      await page.getByRole('button', { name: /temă.*întunecat|activează.*întunecat/i }).first().click();
+      for (const route of ['/', '/inregistrare', '/confirma-adresa', '/autentificare']) {
+        await page.goto(url + route);
+        assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${route} la ${width}px`);
+      }
+      await page.getByRole('button', { name: 'Autentifică-te', exact: true }).click();
+      assert.equal(await page.getByLabel('Adresă instituțională', { exact: true }).getAttribute('aria-invalid'), 'true');
+      await page.getByLabel('Parolă', { exact: true }).fill('O parolă lungă pentru test');
+      await page.getByRole('button', { name: /Afișează parola/ }).click();
+      assert.equal(await page.getByLabel('Parolă', { exact: true }).getAttribute('type'), 'text');
+      await page.goto(url + '/cont');
+      await page.waitForURL(/autentificare/);
+      await page.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
+test('Studentul se înscrie, confirmă adresa, se autentifică și se deconectează din browser', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    page.setDefaultTimeout(7500);
+    const email = `${randomUUID()}@exemplu.test`;
+    const password = 'O parolă lungă pentru test';
+    async function fill() {
+      await page.getByLabel('Adresă instituțională', { exact: true }).fill(email);
+      await page.getByLabel('Parolă', { exact: true }).fill(password);
+    }
+    await page.goto(url + '/inregistrare');
+    await page.getByLabel('Adresă instituțională', { exact: true }).fill(email);
+    await page.getByRole('button', { name: 'Trimite linkul de confirmare', exact: true }).click();
+    await page.waitForURL(/confirma-adresa/);
+    const token = await tokenFor(email);
+    await page.goto(url + '/confirma-adresa#token=' + token);
+    await page.getByRole('button', { name: 'Confirmă adresa', exact: true }).click();
+    await page.getByRole('heading', { name: 'Alege parola', exact: true }).waitFor();
+    await page.getByLabel('Parolă', { exact: true }).fill(password);
+    await page.getByRole('button', { name: 'Creează contul', exact: true }).click();
+    await page.getByRole('heading', { name: 'Contul tău este gata', exact: true }).waitFor();
+    assert.equal(new URL(page.url()).hash, '');
+    await page.getByRole('link', { name: 'Mergi la autentificare' }).click();
+    await fill();
+    await page.getByRole('button', { name: 'Autentifică-te', exact: true }).click();
+    await page.waitForURL(/\/cont$/);
+    await page.getByText(email, { exact: true }).waitFor();
+    await page.reload();
+    await page.getByText('Student', { exact: true }).waitFor();
+    await page.locator('summary[aria-label="Contul meu"]').click();
+    await page.getByRole('button', { name: 'Deconectare', exact: true }).click();
+    await page.waitForURL(/autentificare/);
+    await page.goto(url + '/cont');
+    await page.waitForURL(/autentificare/);
+  } finally {
+    await browser.close();
+  }
+});

@@ -1,0 +1,68 @@
+name: Verificări UBook
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  verificari:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      MYSQL_DATABASE: ubook_test
+      MYSQL_USER: ubook_ci
+      APP_ORIGIN: http://localhost:5173
+      INSTITUTIONAL_DOMAINS: exemplu.test
+      TRUST_PROXY: "1"
+      MAIL_HOST: 127.0.0.1
+      MAIL_PORT: 1025
+      MAIL_FROM: ubook@exemplu.test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Pregătește valorile temporare pentru test
+        run: |
+          password=$(openssl rand -hex 24)
+          root_password=$(openssl rand -hex 24)
+          session_secret=$(openssl rand -hex 32)
+          echo "::add-mask::$password"
+          echo "::add-mask::$root_password"
+          echo "::add-mask::$session_secret"
+          {
+            echo "MYSQL_PASSWORD=$password"
+            echo "MYSQL_ROOT_PASSWORD=$root_password"
+            echo "SESSION_SECRET=$session_secret"
+            echo "DATABASE_URL=mysql://ubook_ci:$password@127.0.0.1:3306/ubook_test"
+          } >> "$GITHUB_ENV"
+      - run: python3 docs/agents/tools/ledger-lint.py
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: docker compose up -d --wait
+      - run: npm run db:migrate
+      - run: npx playwright install --with-deps chromium
+      - name: Verifică API-ul, MySQL, confirmarea și interfața
+        run: |
+          npm run start -w @ubook/api > "$RUNNER_TEMP/ubook-api.log" 2>&1 &
+          api_pid=$!
+          npm run preview -w @ubook/web -- --port 5173 --strictPort > "$RUNNER_TEMP/ubook-web.log" 2>&1 &
+          web_pid=$!
+          trap 'kill "$api_pid" "$web_pid" 2>/dev/null || true' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 --fail http://localhost:5173/api/health
+          npm run test:integration
+          npm run test:browser
+          TEST_BUILD_URL=http://localhost:5173 node --test tests/livrare.integration.mjs
+      - name: Afișează jurnalele serviciilor dacă verificările eșuează
+        if: failure()
+        run: |
+          for log in "$RUNNER_TEMP/ubook-api.log" "$RUNNER_TEMP/ubook-web.log"; do
+            if [[ -f "$log" ]]; then tail -n 100 "$log"; fi
+          done
+          docker compose logs --no-color --tail=80 mysql mailpit

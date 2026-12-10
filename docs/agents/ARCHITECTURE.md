@@ -5,23 +5,26 @@
 <!-- graffino-agentic:end -->
 
 ## Prezentare
-Repository-ul conține fluxul de lucru pentru agenți și registrul proiectului.
+Repository-ul conține aplicațiile React și NestJS, fluxul de lucru pentru agenți și registrul proiectului.
 Deciziile de arhitectură și publicare sunt în [registrul Graffino](DECISIONS.md). Aspectele care mai necesită confirmare sunt în [întrebările deschise](OPEN-QUESTIONS.md).
 
 ## Componente
 | Componentă | Cale | Rol |
 |---|---|---|
+| Interfață | `apps/web/` | Ecranele Hello + Login și consumul contractului C-001 |
+| API | `apps/api/` | Sesiuni, confirmări, roluri și starea bazei de date |
+| Servicii locale și CI | `compose.yaml`, `.github/workflows/ci.yml` | MySQL 8.4 persistent local, căsuță Mailpit și verificări automate |
 | Fluxul agenților | `.claude/` | Planifică și aplică lucrările aprobate |
 | Registrul proiectului | `docs/agents/` | Păstrează decizii, tipare, contracte și întrebări |
 
 ## Flux de date
-Definește fluxurile aplicației după aprobarea scopului.
+Browserul folosește căi relative `/api`. În dezvoltare Vite redirecționează aceste cereri către NestJS. API-ul validează datele și originea, apoi accesează MySQL prin Prisma.
 
 ## Stare și stocare
-Stocarea aplicației rămâne de stabilit.
+MySQL păstrează conturile, hash-urile sesiunilor și ale tokenurilor de confirmare, contoarele limitelor și istoricul atribuirii rolului Administrator. Schema și migrațiile sunt în `apps/api/prisma/`.
 
 ## Configurare
-Configurarea aplicației depinde de stack.
+Pornirea și variabilele locale sunt descrise în [README.md](../../README.md).
 
 ## Build, deploy și rulare
 Găzduirea este planificată pe AWS EC2 conform D-010. Contul AWS Free Plan are, conform utilizatoarei, 100 USD credit disponibil și valabilitate maximă până la 9 iunie 2027. Regiunea indicată este Europe (Stockholm), `eu-north-1`. Configurația EC2 și publicarea inițială sunt aprobate în D-011 și D-012.

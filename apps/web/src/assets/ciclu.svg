@@ -1,0 +1,7 @@
+<svg class="cycle-art" role="img" aria-labelledby="titlu-ciclu" viewBox="0 0 400 225" xmlns="http://www.w3.org/2000/svg"><title id="titlu-ciclu">Trei studenți transmit cărți în ordinea A, B, C și înapoi la A</title>
+<defs><marker id="sageata-ciclu" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><path d="M0 0l7 3.5L0 7Z" fill="currentColor"/></marker></defs>
+<path d="M233 50q72 10 92 70M287 171q-87 34-166 0M73 122q26-64 91-73" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="6 6" marker-end="url(#sageata-ciclu)"/>
+<g fill="var(--surface)" stroke="currentColor" stroke-width="2"><circle cx="200" cy="47" r="34"/><circle cx="323" cy="156" r="34"/><circle cx="77" cy="156" r="34"/></g>
+<g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="200" cy="40" r="8"/><path d="M185 60q15-20 30 0"/><circle cx="323" cy="149" r="8"/><path d="M308 169q15-20 30 0"/><circle cx="77" cy="149" r="8"/><path d="M62 169q15-20 30 0"/></g>
+<g fill="currentColor" text-anchor="middle" font-family="system-ui" font-size="15" font-weight="700"><text x="200" y="103">Student A</text><text x="323" y="211">Student B</text><text x="77" y="211">Student C</text></g>
+<g fill="var(--surface)" stroke="currentColor" stroke-width="2"><path d="M272 75h17v24h-17zM192 162h17v24h-17zM111 73h17v24h-17z"/><path d="M276 78v17m-80 70v17m-81-106v17"/></g></svg>

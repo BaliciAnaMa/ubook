@@ -210,3 +210,45 @@ designs:
     status: draft
     notes: >-
       Tabel cu autor, dată și motiv. Caută și filtrează acțiunile administrative.
+  - id: DS-ubook-home-revizie
+    kind: screen
+    title: Pagina principală publică · propunere
+    source: null
+    screenshots: []
+    design_ref: mocks/revizuire/index.html
+    status: approved
+  - id: DS-ubook-register-revizie
+    kind: screen
+    title: Înregistrare prin adresă instituțională · propunere
+    source: null
+    screenshots: []
+    design_ref: mocks/revizuire/inregistrare.html
+    status: approved
+  - id: DS-ubook-confirm-revizie
+    kind: screen
+    title: Confirmare și alegerea parolei · propunere
+    source: null
+    screenshots: []
+    design_ref: mocks/revizuire/confirmare.html
+    status: approved
+  - id: DS-ubook-login-revizie
+    kind: screen
+    title: Autentificare · propunere
+    source: null
+    screenshots: []
+    design_ref: mocks/revizuire/autentificare.html
+    status: approved
+  - id: DS-ubook-account-revizie
+    kind: screen
+    title: Contul studentului · propunere
+    source: null
+    screenshots: []
+    design_ref: mocks/revizuire/cont.html
+    status: approved
+  - id: DS-ubook-brand-revizie
+    kind: foundation
+    title: Identitate vizuală și variantele siglei · propunere
+    source: null
+    screenshots: []
+    design_ref: mocks/revizuire/sigla.html
+    status: approved
