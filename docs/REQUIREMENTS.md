@@ -6,9 +6,10 @@
 | Rolurile Student și Administrator, permisiuni server și audit | [D-003](agents/DECISIONS.md), [API](../API.md) | Atribuire controlată și verificarea permisiunii în Hello + Login. Ecranele și acțiunile administrative P64 sunt planificate. |
 | REST, validare, cookie-uri, migrări, MySQL real, Docker Compose | [C-001](agents/CONTRACTS.md), [schema](../apps/api/prisma/schema.prisma), [Compose](../compose.yaml), [CI](../.github/workflows/ci.yml) | Hello + Login. Pragul de minimum șase tabele și datele reale se completează odată cu modulele P64. |
 | Interfață în română, responsive, light/dark, accesibilitate | [Registru](design/registry.yaml), [interfață](../apps/web/) | Cele cinci ecrane Hello + Login. |
-| CI la fiecare push, testare automată relevantă și validator | [Workflow](../.github/workflows/ci.yml) | Configurat pentru Hello + Login. Testele P64 și execuția pe GitHub urmează. |
+| CI la fiecare push, testare automată relevantă și validator | [Workflow](../.github/workflows/ci.yml) | CI pe main a trecut pentru Hello + Login (execuția 48572480715, 31 teste). Testele P64 rămân planificate. |
 | SEO/GEO · HTML public pre-randat, antet noindex și HTTP 404 | [Teste HTTP](../tests/livrare.integration.mjs) | Verificare locală pe build. |
-| HTTPS stabil, deploy la merge, migrări automate, date persistente, joburi și imagini | [D-010–D-012](agents/decisions/hosting.md) | Pagina inițială există. Lansarea aplicației și automatizarea deploy-ului cer aprobarea separată. |
+| HTTPS stabil, deploy la merge, migrări automate, date persistente, joburi și imagini | [D-010–D-012](agents/decisions/hosting.md) | Pagina inițială există. CD este pregătit local. Imaginile OCI, migrările, persistența, backupul criptat, restaurarea și revenirea simulată între două imagini au trecut probele locale. Activarea și probele în producție rămân de efectuat. [Ghid](DEPLOY.md). |
+| Retenția datelor expirate | [D-019](agents/DECISIONS.md), [test MySQL](../tests/auth.integration.mjs), [backup](DEPLOY.md) | Curățare și rotire implementate și testate local. |
 | P64.2–3 · Anunțuri, tipuri de oferte, bibliografii | [Registru design](design/registry.yaml) | Planificat. |
 | P64.4 · Lista de dorințe, job de potrivire, deduplicare și test | Registru design | Planificat. |
 | P64.5–6 · Rezervare tranzacțională, test de concurență pe MySQL, predare confirmată bilateral | Registru design | Planificat. |

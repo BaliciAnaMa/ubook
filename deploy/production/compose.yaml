@@ -1,0 +1,97 @@
+name: ubook-productie
+
+x-logs: &logs
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-api-env: &api-env
+  NODE_ENV: production
+  BIND_HOST: 0.0.0.0
+  PORT: "3000"
+  TRUST_PROXY: "1"
+  DATABASE_URL: ${DATABASE_URL:?Configurează conexiunea privată MySQL}
+  APP_ORIGIN: https://${APP_HOST:?Configurează numele public}
+  INSTITUTIONAL_DOMAINS: ulbsibiu.ro
+  SESSION_SECRET: ${SESSION_SECRET:?Configurează cheia sesiunilor}
+  MAIL_TRANSPORT: ${MAIL_TRANSPORT:-disabled}
+  BREVO_API_KEY: ${BREVO_API_KEY:-}
+  MAIL_FROM: ${MAIL_FROM:-}
+  REGISTRATION_PILOT_EMAILS: ${REGISTRATION_PILOT_EMAILS:-}
+
+services:
+  mysql:
+    image: ${MYSQL_IMAGE:?Configurează MySQL 8.4 prin digest}
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:?Configurează numele bazei}
+      MYSQL_USER: ${MYSQL_USER:?Configurează utilizatorul MySQL}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Configurează parola MySQL}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Configurează parola administrativă MySQL}
+    volumes:
+      - type: bind
+        source: /srv/ubook-data/mysql
+        target: /var/lib/mysql
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 4s
+      retries: 24
+    networks: [date]
+    logging: *logs
+
+  api:
+    image: ${API_IMAGE:?Configurează imaginea API prin digest}
+    restart: unless-stopped
+    environment: *api-env
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [date, web]
+    logging: *logs
+
+  migrare:
+    image: ${API_IMAGE:?Configurează imaginea API prin digest}
+    profiles: [operatiuni]
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: ${MIGRATION_DATABASE_URL:-${DATABASE_URL}}
+    command: ["npm", "run", "db:migrate"]
+    networks: [date]
+    logging: *logs
+
+  caddy:
+    image: ${WEB_IMAGE:?Configurează imaginea web prin digest}
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      APP_HOST: ${APP_HOST:?Configurează numele public}
+      UBOOK_PUBLIC_IP: ${UBOOK_PUBLIC_IP:?Configurează Elastic IP-ul existent}
+    volumes:
+      - type: bind
+        source: /srv/ubook-data/caddy/data
+        target: /data
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /srv/ubook-data/caddy/config
+        target: /config
+        bind:
+          create_host_path: false
+    networks: [web]
+    logging: *logs
+
+networks:
+  date:
+    internal: true
+  web: {}

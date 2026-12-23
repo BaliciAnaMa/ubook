@@ -1,6 +1,6 @@
-import { ForbiddenException, Inject, Injectable, HttpException, ServiceUnavailableException, UnauthorizedException } from "@nestjs/common";
+import { ForbiddenException, Inject, Injectable, HttpException, UnauthorizedException } from "@nestjs/common";
 import bcrypt from "bcrypt";
-import nodemailer from "nodemailer";
+import { createMailTransport } from "./mail.js";
 import { CONFIG, type AppConfig } from "./config.js";
 import { Database } from "./database.js";
 import type { Prisma } from "./generated/prisma/client.js";
@@ -41,23 +41,12 @@ export class Auth {
   private readonly mail;
 
   constructor(@Inject(Database) private readonly database: Database, @Inject(CONFIG) private readonly config: AppConfig) {
-    this.mail = config.mail && nodemailer.createTransport({
-      host: config.mail.host,
-      port: config.mail.port,
-      secure: false,
-      connectionTimeout: 4_000,
-      greetingTimeout: 4_000,
-      socketTimeout: 5_000,
-      disableFileAccess: true,
-      disableUrlAccess: true,
-    });
+    this.mail = createMailTransport(config.mail);
   }
 
   private async sendVerification(email: string, token: string) {
-    if (!this.mail || !this.config.mail) return;
     try {
-      await this.mail.sendMail({
-        from: this.config.mail.from,
+      await this.mail?.({
         to: email,
         subject: "Confirmă adresa instituțională pentru UBook",
         text: `Dacă ai cerut înscrierea la UBook, confirmă adresa în următoarea oră și alege parola contului tău. Dacă nu ai inițiat înscrierea, ignoră acest mesaj.\n${this.config.appOrigin}/confirma-adresa#token=${token}`,
@@ -67,16 +56,16 @@ export class Auth {
     }
   }
 
-  private requireMail() {
-    if (!this.mail) throw new ServiceUnavailableException("Confirmarea prin e-mail nu este disponibilă momentan.");
+  private canSendVerification(email: string) {
+    return this.mail !== undefined && (this.config.pilotEmails?.has(email) ?? true);
   }
 
   async register(input: string, ip: string) {
-    this.requireMail();
     const email = emailFrom(input);
     if (!domainAllowed(email, this.config.domains)) {
       throw new InvalidInput("Folosește o adresă instituțională dintr-un domeniu acceptat.");
     }
+    if (!this.canSendVerification(email)) return;
     const token = createToken();
     const now = new Date();
     const send = await this.database.client.$transaction(async tx => {
@@ -108,7 +97,9 @@ export class Auth {
     const now = new Date();
     const registrations = this.database.client.pendingRegistration;
     const pending = await registrations.findUnique({ where: { verificationHash } });
-    if (!pending || !domainAllowed(pending.email, this.config.domains)) throw new InvalidInput(invalidToken);
+    if (!pending || !domainAllowed(pending.email, this.config.domains) || !this.canSendVerification(pending.email)) {
+      throw new InvalidInput(invalidToken);
+    }
     const updated = await registrations.updateMany({
       where: { email: pending.email, verificationHash, expiresAt: { gt: now } },
       data: { verificationHash: null, setupHash: hashToken(setupToken), expiresAt: new Date(now.getTime() + setupDuration) },
@@ -121,7 +112,8 @@ export class Auth {
     if (!token || !isNonce(token)) throw new InvalidInput(invalidSetup);
     const setupHash = hashToken(token);
     const pending = await this.database.client.pendingRegistration.findUnique({ where: { setupHash } });
-    if (!pending || pending.expiresAt.getTime() <= Date.now() || !domainAllowed(pending.email, this.config.domains)) {
+    if (!pending || pending.expiresAt.getTime() <= Date.now() || !domainAllowed(pending.email, this.config.domains) ||
+        !this.canSendVerification(pending.email)) {
       throw new InvalidInput(invalidSetup);
     }
     if (!isPasswordAllowed(password)) {
@@ -153,9 +145,8 @@ export class Auth {
   }
 
   async resend(input: string) {
-    this.requireMail();
     const email = emailFrom(input);
-    if (!domainAllowed(email, this.config.domains)) return;
+    if (!domainAllowed(email, this.config.domains) || !this.canSendVerification(email)) return;
     const token = createToken();
     const now = new Date();
     const send = await this.database.client.$transaction(async tx => {

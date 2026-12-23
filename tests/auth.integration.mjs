@@ -279,3 +279,48 @@ test('Retrimiterea pentru o adresă fără înscriere nu creează un contor pers
     await db.$disconnect();
   }
 });
+
+test('Retenția elimină datele expirate și păstrează datele active și istoricul administrativ', async () => {
+  const { loadConfig } = await import('../apps/api/dist/config.js');
+  const { createPrisma } = await import('../apps/api/dist/database.js');
+  const { cleanupExpired } = await import('../apps/api/dist/retention.js');
+  const db = createPrisma(loadConfig().databaseUrl);
+  const now = new Date();
+  const offset = ms => new Date(now.getTime() + ms);
+  const expired = email(), active = email();
+  const hash = () => randomUUID().replaceAll('-', '') + randomUUID().replaceAll('-', '');
+  const oldSession = hash(), idleSession = hash(), activeSession = hash();
+  const oldCounter = hash(), activeCounter = hash();
+  const account = await db.account.create({ data: { email: email(), passwordHash: 'sintetic', verifiedAt: now } });
+  try {
+    await db.pendingRegistration.createMany({ data: [{ email: expired, expiresAt: offset(-1) }, { email: active, expiresAt: offset(60_000) }] });
+    await db.verificationToken.create({ data: { accountId: account.id, tokenHash: hash(), expiresAt: offset(-1) } });
+    await db.session.createMany({ data: [
+      { tokenHash: oldSession, accountId: account.id, expiresAt: offset(-1), lastActivityAt: now },
+      { tokenHash: idleSession, accountId: account.id, expiresAt: offset(60_000), lastActivityAt: offset(-31 * 60_000) },
+      { tokenHash: activeSession, accountId: account.id, expiresAt: offset(60_000), lastActivityAt: now },
+    ] });
+    await db.authAttempt.createMany({ data: [
+      { key: oldCounter, windowStart: offset(-61 * 60_000), count: 1 },
+      { key: activeCounter, windowStart: offset(-59 * 60_000), count: 1 },
+    ] });
+    const audit = await db.administrativeAction.create({ data: { accountId: account.id, actor: 'test', action: 'TEST', reason: 'date sintetice' } });
+    await cleanupExpired(db, now);
+    assert.equal(await db.pendingRegistration.findUnique({ where: { email: expired } }), null);
+    assert.ok(await db.pendingRegistration.findUnique({ where: { email: active } }));
+    assert.equal(await db.verificationToken.findUnique({ where: { accountId: account.id } }), null);
+    for (const tokenHash of [oldSession, idleSession]) assert.equal(await db.session.findUnique({ where: { tokenHash } }), null);
+    assert.ok(await db.session.findUnique({ where: { tokenHash: activeSession } }));
+    assert.equal(await db.authAttempt.findUnique({ where: { key: oldCounter } }), null);
+    assert.ok(await db.authAttempt.findUnique({ where: { key: activeCounter } }));
+    assert.ok(await db.administrativeAction.findUnique({ where: { id: audit.id } }));
+    await cleanupExpired(db, now);
+    assert.ok(await db.account.findUnique({ where: { id: account.id } }));
+  } finally {
+    await db.administrativeAction.deleteMany({ where: { accountId: account.id } });
+    await db.account.delete({ where: { id: account.id } });
+    await db.pendingRegistration.deleteMany({ where: { email: { in: [expired, active] } } });
+    await db.authAttempt.deleteMany({ where: { key: { in: [oldCounter, activeCounter] } } });
+    await db.$disconnect();
+  }
+});

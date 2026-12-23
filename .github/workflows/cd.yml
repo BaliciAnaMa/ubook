@@ -1,0 +1,139 @@
+name: Publicare UBook
+
+on:
+  workflow_run:
+    workflows: ["Verificări UBook"]
+    branches: [main]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: ubook-productie
+  cancel-in-progress: false
+
+jobs:
+  imagini:
+    if: >-
+      vars.CD_PUBLICARE_IMAGINI == 'true' &&
+      github.repository == 'BaliciAnaMa/ubook' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      api: ${{ steps.ghcr.outputs.api }}
+      web: ${{ steps.ghcr.outputs.web }}
+      sha: ${{ steps.sursa.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - name: Confirmă că sursa este versiunea curentă din main
+        id: sursa
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          revision=$(python3 deploy/aws/verifica-eveniment.py "$GITHUB_EVENT_PATH" "$current")
+          [[ "$(git rev-parse HEAD)" == "$revision" ]]
+          printf 'sha=%s\n' "$revision" >> "$GITHUB_OUTPUT"
+      - name: Verifică regulile de publicare
+        run: PYTHONDONTWRITEBYTECODE=1 python3 tests/deploy/politica.test.py
+      - name: Construiește și publică imaginile OCI
+        id: ghcr
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ steps.sursa.outputs.sha }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io >/dev/null' EXIT
+          for image in api web; do
+            metadata="$RUNNER_TEMP/ubook-$image.json"
+            docker buildx build --platform linux/amd64 --push \
+              --tag "ghcr.io/balicianama/ubook-$image:$RELEASE_SHA" \
+              --metadata-file "$metadata" \
+              --build-arg PUBLIC_ORIGIN=https://ubook-studenti.duckdns.org \
+              -f "deploy/production/Dockerfile.$image" .
+            digest=$(jq -er '."containerimage.digest"' "$metadata")
+            [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+            printf '%s=%s\n' "$image" "$digest" >> "$GITHUB_OUTPUT"
+          done
+
+  lansare:
+    if: vars.CD_AUTOMAT_ACTIV == 'true'
+    needs: imagini
+    environment: productie
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: eu-north-1
+      AWS_PAGER: ""
+      INSTANTA: ${{ vars.UBOOK_INSTANCE_ID }}
+      DOCUMENT_VERSION: ${{ vars.UBOOK_SSM_DOCUMENT_VERSION }}
+      API_DIGEST: ${{ needs.imagini.outputs.api }}
+      WEB_DIGEST: ${{ needs.imagini.outputs.web }}
+      RELEASE_SHA: ${{ needs.imagini.outputs.sha }}
+      ORIGINE: https://ubook-studenti.duckdns.org
+    steps:
+      - name: Reverifică sursa și parametrii de lansare
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AWS_ROLE: ${{ vars.UBOOK_AWS_ROLE_ARN }}
+        run: |
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ && "$RELEASE_SHA" == "$current" ]]
+          [[ "$API_DIGEST" =~ ^sha256:[a-f0-9]{64}$ && "$WEB_DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
+          [[ "$INSTANTA" =~ ^i-[a-f0-9]{17}$ && "$DOCUMENT_VERSION" =~ ^[1-9][0-9]*$ ]]
+          [[ "$AWS_ROLE" =~ ^arn:aws:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]+$ ]]
+      - name: Obține acces temporar prin OIDC
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.UBOOK_AWS_ROLE_ARN }}
+          role-session-name: ubook-${{ github.run_id }}
+          aws-region: eu-north-1
+          role-duration-seconds: 1800
+      - name: Confirmă Free Plan activ cu sold disponibil
+        run: |
+          aws freetier get-account-plan-state --region us-east-1 --output json |
+            jq -e '(.accountPlanType == "FREE") and (.accountPlanStatus == "ACTIVE") and
+              (.accountPlanRemainingCredits.unit == "USD") and (.accountPlanRemainingCredits.amount > 0)' >/dev/null
+      - name: Lansează versiunea prin documentul SSM aprobat
+        run: |
+          parameters=$(jq -cn --arg api "$API_DIGEST" --arg web "$WEB_DIGEST" \
+            '{ApiDigest:[$api],WebDigest:[$web]}')
+          command_id=$(aws ssm send-command --document-name UBook-Lansare \
+            --document-version "$DOCUMENT_VERSION" --instance-ids "$INSTANTA" \
+            --parameters "$parameters" --timeout-seconds 120 \
+            --query Command.CommandId --output text)
+          for attempt in $(seq 1 120); do
+            if ! status=$(aws ssm get-command-invocation --command-id "$command_id" \
+              --instance-id "$INSTANTA" --query Status --output text 2>"$RUNNER_TEMP/ubook-ssm-error"); then
+              if ! grep -q InvocationDoesNotExist "$RUNNER_TEMP/ubook-ssm-error"; then
+                echo "Nu a putut fi verificată execuția documentului SSM." >&2
+                exit 1
+              fi
+              status=Pending
+            fi
+            case "$status" in
+              Success) exit 0 ;;
+              Pending|InProgress|Delayed) sleep 8 ;;
+              *) printf 'Lansarea SSM s-a încheiat cu starea %s.\n' "$status" >&2; exit 1 ;;
+            esac
+          done
+          echo "A expirat așteptarea execuției SSM." >&2
+          exit 1
+      - name: Verifică aplicația și MySQL prin HTTPS
+        run: |
+          curl -fsS --retry 5 --retry-connrefused --retry-delay 3 "$ORIGINE/api/health" |
+            jq -e '.status == "ok"'
+          curl -fsS -o /dev/null "$ORIGINE/"

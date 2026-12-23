@@ -21,7 +21,7 @@
 - Q-011 · Ce configurație EC2 se încadrează în creditul disponibil? · _answered_
 - Q-012 · Cum legăm confirmarea adresei de persoana care a ales parola? · _answered_
 - Q-013 · Ce subdomeniu gratuit va folosi UBook? · _investigating_
-- Q-014 · Cât păstrăm înregistrările de autentificare expirate? · _investigating_
+- Q-014 · Cât păstrăm înregistrările de autentificare expirate? · _answered_
 
 ---
 
@@ -108,8 +108,8 @@
 - **Owner note:** După aprobare, folosește IPv4-ul Elastic IP existent, HTTPS automat Caddy cu datele de certificat pe volumul existent și actualizează `APP_ORIGIN`. Nu sunt necesare un domeniu cumpărat sau resurse AWS suplimentare.
 
 ## Q-014 · Cât păstrăm înregistrările de autentificare expirate?
-- **Status:** investigating
+- **Status:** answered 2026-12-23
 - **Blocks:** Lansarea cu date ale studenților și definirea curățării automate.
 - **Who answers:** Responsabilul proiectului
-- **Proposed answer:** Stabilește separat retenția pentru cererile de înscriere expirate, sesiunile expirate și contoarele de autentificare. Ștergerea automată trebuie să păstreze ferestrele active și să evite afectarea istoricului administrativ.
+- **Answer:** elimină cererile și tokenurile expirate în maximum 24 de ore după expirare, sesiunile expirate sau inactive în maximum 24 de ore și contoarele după încheierea celei mai lungi ferestre aplicabile, cu o marjă de maximum 24 de ore. Păstrează istoricul administrativ separat. Păstrează copii criptate rotative pentru șapte zile și o copie locală verificată, cu ștergerea copiilor depășite după confirmarea restaurării. Politica a fost aprobată explicit la 23 decembrie 2026.
 - **Owner note:** Review-ul PR a identificat că expirarea este verificată la acces, iar rândurile expirate rămân în MySQL. Baza folosită de CI conține date sintetice și este recreată la fiecare rulare.

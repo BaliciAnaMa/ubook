@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "2.2",
+  "description": "Lansează UBook din două imagini verificate, pe instanța desemnată.",
+  "parameters": {
+    "ApiDigest": {
+      "type": "String",
+      "allowedPattern": "^sha256:[a-f0-9]{64}$",
+      "interpolationType": "ENV_VAR"
+    },
+    "WebDigest": {
+      "type": "String",
+      "allowedPattern": "^sha256:[a-f0-9]{64}$",
+      "interpolationType": "ENV_VAR"
+    }
+  },
+  "mainSteps": [
+    {
+      "action": "aws:runShellScript",
+      "name": "lanseazaUBook",
+      "inputs": {
+        "timeoutSeconds": "900",
+        "runCommand": [
+          "set -eu",
+          "exec /opt/ubook/productie/lansare.sh \"$SSM_ApiDigest\" \"$SSM_WebDigest\""
+        ]
+      }
+    }
+  ]
+}

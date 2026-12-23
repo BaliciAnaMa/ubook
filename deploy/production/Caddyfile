@@ -1,0 +1,48 @@
+{
+	default_sni {$UBOOK_PUBLIC_IP}
+}
+
+{$APP_HOST} {
+	root * /srv/ubook-web
+	encode zstd gzip
+	header X-Content-Type-Options nosniff
+
+	@api path /api /api/*
+	handle @api {
+		reverse_proxy api:3000
+	}
+
+	@private path /inregistrare /confirma-adresa /autentificare /cont
+	handle @private {
+		header X-Robots-Tag noindex
+		rewrite * /app.html
+		file_server
+	}
+
+	handle / {
+		rewrite * /index.html
+		file_server
+	}
+
+	handle /assets/* {
+		file_server
+	}
+
+	handle {
+		header X-Robots-Tag noindex
+		rewrite * /404.html
+		file_server {
+			status 404
+		}
+	}
+}
+
+{$UBOOK_PUBLIC_IP} {
+	tls {
+		issuer acme {
+			dir https://acme-v02.api.letsencrypt.org/directory
+			profile shortlived
+		}
+	}
+	redir https://{$APP_HOST}{uri} permanent
+}

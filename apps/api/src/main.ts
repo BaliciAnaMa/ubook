@@ -6,11 +6,12 @@ import { Auth } from "./auth.js";
 import { CONFIG, loadConfig } from "./config.js";
 import { ApiController } from "./controller.js";
 import { Database } from "./database.js";
+import { Retention } from "./retention.js";
 import { InvalidInput } from "./security.js";
 
 @Module({
   controllers: [ApiController],
-  providers: [Auth, Database, { provide: CONFIG, useFactory: loadConfig }],
+  providers: [Auth, Database, Retention, { provide: CONFIG, useFactory: loadConfig }],
 })
 class AppModule {}
 
