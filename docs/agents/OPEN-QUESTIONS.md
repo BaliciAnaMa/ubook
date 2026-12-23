@@ -22,6 +22,10 @@
 - Q-012 · Cum legăm confirmarea adresei de persoana care a ales parola? · _answered_
 - Q-013 · Ce subdomeniu gratuit va folosi UBook? · _investigating_
 - Q-014 · Cât păstrăm înregistrările de autentificare expirate? · _answered_
+- Q-015 · Care este durata implicită a rezervării? · _investigating_
+- Q-016 · Cât timp au participanții pentru confirmarea unui schimb circular? · _investigating_
+- Q-017 · Ce se întâmplă dacă un participant refuză schimbul circular? · _investigating_
+- Q-018 · Acceptă profesorul chestionarul ca input uman pentru cerința celor trei interviuri individuale?
 
 ---
 
@@ -113,3 +117,27 @@
 - **Who answers:** Responsabilul proiectului
 - **Answer:** elimină cererile și tokenurile expirate în maximum 24 de ore după expirare, sesiunile expirate sau inactive în maximum 24 de ore și contoarele după încheierea celei mai lungi ferestre aplicabile, cu o marjă de maximum 24 de ore. Păstrează istoricul administrativ separat. Păstrează copii criptate rotative pentru șapte zile și o copie locală verificată, cu ștergerea copiilor depășite după confirmarea restaurării. Politica a fost aprobată explicit la 23 decembrie 2026.
 - **Owner note:** Review-ul PR a identificat că expirarea este verificată la acces, iar rândurile expirate rămân în MySQL. Baza folosită de CI conține date sintetice și este recreată la fiecare rulare.
+
+## Q-015 · Care este durata implicită a rezervării?
+- **Status:** investigating
+- **Blocks:** Regulile rezervării și testele expirării.
+- **Who answers:** Responsabilul proiectului
+- **Proposed answer:** 7 zile, configurabil. Cinci dintre cei opt participanți din Inginerie preferă 7 zile și trei preferă 48 de ore. Dovezi: `INTERVIEW.md`.
+
+## Q-016 · Cât timp au participanții pentru confirmarea unui schimb circular?
+- **Status:** investigating
+- **Blocks:** Expirarea propunerilor circulare și testele aferente.
+- **Who answers:** Responsabilul proiectului
+- **Proposed answer:** 24 de ore, configurabil. Este opțiunea cea mai frecventă (3/8); două răspunsuri preferă 48 de ore. Dovezi: `INTERVIEW.md`.
+
+## Q-017 · Ce se întâmplă dacă un participant refuză schimbul circular?
+- **Status:** investigating
+- **Blocks:** Algoritmul de schimb, notificările și testele refuzului.
+- **Who answers:** Responsabilul proiectului
+- **Proposed answer:** Anulează propunerea inițială, notifică ceilalți participanți, caută un alt ciclu valid dacă există și solicită confirmarea tuturor pentru noua propunere. Fără sancțiune automată la un singur refuz; abuzurile repetate sunt tratate prin raportare și moderare. Argumentarea și răspunsurile reale sunt în `INTERVIEW.md`.
+
+## Q-018 · Acceptă profesorul chestionarul ca input uman pentru cerința celor trei interviuri individuale?
+- **Status:** open
+- **Blocks:** Confirmarea îndeplinirii integrale a inputului uman P64.
+- **Who answers:** Profesorul, prin responsabilul proiectului
+- **Owner note:** Există nouă răspunsuri voluntare anonimizate, dintre care opt de la Inginerie, colectate prin Google Forms în 9–12 decembrie 2026. Dacă sunt obligatorii interviurile individuale, acestea trebuie completate și documentate real.
