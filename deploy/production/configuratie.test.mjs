@@ -54,3 +54,26 @@ test('Rotirea copiilor păstrează copia verificată, fișierele recente și fi�
     assert.deepEqual(names.sort(), ['alt-proiect.txt', keep, keep + '.sha256', recent, recent + '.sha256'].sort());
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
+
+test('Candidatul care eșuează este oprit înaintea ramurii de recuperare', () => {
+  const script = readFileSync(resource('lansare.sh'), 'utf8');
+  assert.match(script, /if ! compose_pentru "\$candidat" up[^\n]+; then\s+compose_pentru "\$candidat" stop caddy api\s+if \[\[ ! -f "\$versiune_activa"/);
+});
+
+test('Capacitatea insuficientă refuză lansarea înaintea descărcării imaginilor', () => {
+  const operations = resource('operatiuni.sh').pathname;
+  const launch = readFileSync(resource('lansare.sh'), 'utf8');
+  assert.ok(launch.indexOf('verifica_capacitatea') >= 0 && launch.indexOf('verifica_capacitatea') < launch.indexOf('pull mysql api caddy'));
+  for (const [root, data, ram, status] of [[3145728, 1048576, 524288, 0], [3145727, 1048576, 524288, 1], [3145728, 1048575, 524288, 1], [3145728, 1048576, 524287, 1]]) {
+    const result = spawnSync('bash', ['-c', 'source "$1"; valideaza_capacitatea "$2" "$3" "$4"', '_', operations, root, data, ram]);
+    assert.equal(result.status, status);
+  }
+});
+
+test('Backupul și restaurarea obțin același lock înaintea operațiunilor', () => {
+  const backup = readFileSync(resource('backup.sh'), 'utf8');
+  for (const action of ['creeaza', 'restaureaza-test', 'roteste']) {
+    const block = backup.split('  ' + action + ')')[1].split('    ;;')[0];
+    assert.match(block, /verifica_datele\s+blocheaza_operatiuni/);
+  }
+});

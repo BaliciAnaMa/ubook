@@ -36,6 +36,7 @@ case "$operatie" in
   creeaza)
     (( $# == 0 )) || eroare 'Operația creeaza nu primește parametri.'
     verifica_datele
+    blocheaza_operatiuni
     manifest=${UBOOK_MANIFEST:-$versiune_activa}
     [[ -f "$manifest" && -d "$director_date/backups" && ! -L "$director_date/backups" ]] ||
       eroare 'Lipsește manifestul sau directorul persistent de backup.'
@@ -62,6 +63,7 @@ case "$operatie" in
   restaureaza-test)
     (( $# == 1 )) || eroare 'Specifică o singură copie criptată.'
     verifica_datele
+    blocheaza_operatiuni
     folosita=$(realpath -- "$1")
     verifica "$folosita"
     imagine=$(citeste_config MYSQL_IMAGE)
@@ -87,8 +89,7 @@ case "$operatie" in
   roteste)
     (( $# == 2 )) && [[ "$2" == confirma-restore-si-export ]] || eroare 'Confirmă restaurarea și exportul local verificat înainte de rotire.'
     verifica_datele
-    exec 9>/run/lock/ubook-lansare.lock
-    flock -n 9 || eroare 'O altă lansare UBook este în curs.'
+    blocheaza_operatiuni
     folosita=$(realpath -- "$1")
     verifica "$folosita"
     bash "$director_productie/rotire.sh" "$director_date/backups" "$folosita"

@@ -8,8 +8,7 @@ if [[ $# -lt 1 || $# -gt 2 || $1 != confirma-schema-compatibila || ${2:-anterioa
 fi
 source "$(dirname -- "${BASH_SOURCE[0]}")/operatiuni.sh"
 verifica_datele
-exec 9>/run/lock/ubook-lansare.lock
-flock -n 9 || eroare 'O altă operațiune de lansare este în curs.'
+blocheaza_operatiuni
 tinta=$versiune_anterioara
 if [[ ${2:-anterioara} == activa ]]; then tinta=$versiune_activa; fi
 for manifest in "$versiune_activa" "$tinta"; do

@@ -32,7 +32,7 @@ După aprobarea și configurarea efectivă, scriptul de lansare primește două 
 sudo /opt/ubook/productie/lansare.sh sha256:<DIGEST_API> sha256:<DIGEST_WEB>
 ```
 
-Scriptul verifică volumul, validează Compose și Caddy, descarcă imaginile, pornește MySQL, creează backup criptat și aplică migrările. La prima lansare pornește Caddy al aplicației după oprirea Caddy static. Verifică public sănătatea API. În cazul eșecului inițial încearcă repornirea paginii statice.
+Scriptul verifică volumul și capacitatea înainte de descărcare: minimum 3 GiB pe discul Docker, 1 GiB pe volumul de date și 512 MiB memorie disponibilă. Acestea sunt praguri operaționale conservatoare pentru prima versiune. Verifică manual și volumele viitoare. Scriptul validează Compose și Caddy, descarcă imaginile, pornește MySQL, creează backup criptat și aplică migrările. Pentru CD, migrațiile trebuie să fie compatibile cu versiunea activă cât timp aceasta poate primi scrieri. Migrațiile incompatibile necesită o fereastră de mentenanță și o restaurare verificată, cu aprobare distinctă. La prima lansare pornește Caddy al aplicației după oprirea Caddy static. Verifică public sănătatea API. La eșec, oprește containerele API și Caddy candidate, iar CD raportează eroarea. În cazul eșecului inițial încearcă repornirea paginii statice.
 
 După o lansare validată, pornirea și oprirea se fac cu manifestul activ:
 
@@ -53,9 +53,9 @@ sudo /opt/ubook/productie/backup.sh verifica /srv/ubook-data/backups/<COPIE.sql.
 sudo /opt/ubook/productie/backup.sh restaureaza-test /srv/ubook-data/backups/<COPIE.sql.gz.gpg>
 ```
 
-Backupul logic este comprimat și criptat AES256 prin GPG. Verificarea include SHA-256, decriptarea și integritatea arhivei. Restaurarea de test folosește un container MySQL izolat și verifică tabelele necesare. Pe t3.small măsoară memoria și spațiul înaintea lansării unei a doua instanțe MySQL.
+Backupul și restaurarea folosesc același lock cu deploy și rollback. Backupul logic este comprimat și criptat AES256 prin GPG. Verificarea include SHA-256, decriptarea și integritatea arhivei. Restaurarea de test folosește un container MySQL izolat și verifică tabelele necesare. Pe t3.small măsoară memoria și spațiul înaintea lansării unei a doua instanțe MySQL.
 
-Exportul local rămâne de verificat: transferă exclusiv copia criptată și suma SHA-256, printr-un canal administrativ SSM autorizat, într-un director local protejat în afara repository-ului. Verifică suma și decriptarea local. Păstrează separat cheia.
+Exportul de pe EC2 rămâne de verificat: transferă exclusiv copia criptată și suma SHA-256, printr-un canal administrativ SSM autorizat, într-un director local protejat în afara repository-ului. Verifică suma și decriptarea local. Păstrează separat cheia.
 
 Dacă migrarea este compatibilă înapoi, revenirea explicită la manifestul precedent se face astfel:
 
@@ -69,7 +69,7 @@ Dacă o lansare nouă a eșuat și manifestul activ rămas este ultima versiune 
 
 În AWS Budgets configurează numai buget standard de 25 USD brut, cu praguri 75% și 90%, după confirmarea gratuității. Introdu adresa de notificare direct în consola AWS. Monitorizează soldul separat.
 
-Dovezile de acceptare rămase sunt imaginile construite, migrațiile, persistența, exportul și restaurarea unei copii, revenirea cu schemă compatibilă, CI/CD, HTTPS cu numele public și reînnoirea, health check, livrarea reală, înscrierea pilot, autentificarea, deconectarea, rolurile și accesul evaluatorului. Consemnează rezultatele efective în REQUIREMENTS.
+Dovezile în producție rămase sunt migrațiile, persistența, exportul și restaurarea unei copii, revenirea cu schemă compatibilă, CI/CD, HTTPS cu numele public și reînnoirea, health check, livrarea reală, înscrierea pilot, autentificarea, deconectarea, rolurile și accesul evaluatorului. Consemnează rezultatele efective în REQUIREMENTS.
 
 ## Dovezi locale din 23 decembrie 2026
 
@@ -84,3 +84,7 @@ Dovezile de acceptare rămase sunt imaginile construite, migrațiile, persisten�
 În total au trecut 46 de teste: 18 unitare, 15 MySQL, două Chromium, trei HTTP/SEO, patru de politică CD și patru de configurare/backup. Lint, build, ledger-lint și git diff --check au trecut. Auditul npm a raportat zero vulnerabilități cunoscute, iar imaginea API conține mysql2 3.25.0. Copia sintetică exportată a fost verificată și păstrată local în afara repository-ului.
 
 Activarea CD și verificarea live a serviciilor rămân în așteptarea aprobării.
+
+## Review independent înainte de integrare
+
+Citirea EC2 a confirmat 1905 MiB RAM total, 1388 MiB disponibili, 12 GiB liberi pe discul sistemului și 13 GiB pe EBS. Docker ocupa 185,2 MB pentru două imagini. Păstrează numai digesturile UBook necesare și efectuează curățarea versiunilor ieșite din uz după verificarea manifestelor active și precedente. Nu folosi curățarea globală Docker.

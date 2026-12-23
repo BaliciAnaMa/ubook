@@ -11,8 +11,8 @@ web_digest=$2
 
 source "$(dirname -- "${BASH_SOURCE[0]}")/operatiuni.sh"
 verifica_datele
-exec 9>/run/lock/ubook-lansare.lock
-flock -n 9 || eroare 'O altă lansare UBook este în curs.'
+blocheaza_operatiuni
+verifica_capacitatea
 
 gazda=$(citeste_config APP_HOST)
 [[ "$gazda" =~ ^[a-z0-9]+([.-][a-z0-9]+)+$ ]] || eroare 'APP_HOST trebuie să fie un nume DNS fără schemă sau port.'
@@ -55,8 +55,8 @@ if [[ ! -f "$versiune_activa" ]]; then
   docker compose -f "$fallback_static" --env-file "$fisier_config" stop caddy
 fi
 if ! compose_pentru "$candidat" up -d --wait --wait-timeout 120 api caddy || ! verifica_public; then
+  compose_pentru "$candidat" stop caddy api
   if [[ ! -f "$versiune_activa" ]]; then
-    compose_pentru "$candidat" stop caddy api
     docker compose -f "$fallback_static" --env-file "$fisier_config" start caddy
     eroare 'Verificarea a eșuat. Pagina statică a fost repornită. Migrarea aplicată rămâne în baza de date.'
   fi

@@ -10,7 +10,7 @@
   "scripts": {
     "build": "npm run build --workspaces",
     "lint": "npm run lint --workspaces",
-    "test": "npm run test --workspaces",
+    "test": "npm run test --workspaces && node --test --experimental-test-isolation=none deploy/production/configuratie.test.mjs && PYTHONDONTWRITEBYTECODE=1 python3 tests/deploy/politica.test.py",
     "test:integration": "node --test tests/auth.integration.mjs",
     "dev:api": "npm run dev -w @ubook/api",
     "dev:web": "npm run dev -w @ubook/web",

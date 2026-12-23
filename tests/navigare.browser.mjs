@@ -75,3 +75,15 @@ test('Studentul se înscrie, confirmă adresa, se autentifică și se deconectea
     await browser.close();
   }
 });
+
+test('Un link expirat permite reluarea înscrierii chiar după curățarea datelor', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.goto(url + '/confirma-adresa#token=' + 'a'.repeat(43));
+    await page.getByRole('button', { name: 'Confirmă adresa', exact: true }).click();
+    await page.getByRole('heading', { name: 'Linkul a expirat sau nu mai este valabil' }).waitFor();
+    await page.getByRole('link', { name: 'Reia înregistrarea', exact: true }).click();
+    await page.waitForURL(/\/inregistrare$/);
+  } finally { await browser.close(); }
+});
