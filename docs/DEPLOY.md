@@ -1,0 +1,90 @@
+# Publicarea UBook
+
+## Stadiu și aprobare
+
+Configurația candidată se află în `deploy/production/` și `.github/workflows/cd.yml`. Instanța existentă servește pagina statică prin Elastic IP. CD și probele de producție așteaptă aprobarea activării. Bugetul personal este 0 lei (D-018).
+
+## Pregătire
+
+1. Verifică planul AWS activ, soldul, instanța, montarea EBS, spațiul disponibil, memoria și disponibilitatea SSM. Folosește profilul `ubook-proiect` și regiunea `eu-north-1`. Comanda `aws login --profile ubook-proiect --region eu-north-1` deschide autentificarea în browser, dacă este necesară reautentificarea.
+2. Rezervă gratuit numele `ubook-studenti.duckdns.org` în Duck DNS, cu IPv4 `56.228.150.245`. Confirmă înregistrarea A înainte de emiterea certificatului.
+3. În Brevo Free, adaugă expeditorul UBook și verifică adresa autorizată. Creează o cheie restricționată pentru e-mail tranzacțional, introdu-o exclusiv în configurația protejată de pe server. Verifică dezactivarea urmăririi linkurilor de confirmare și primirea efectivă în căsuța autorizată.
+4. Configurează pe instanță directorul protejat `/opt/ubook/productie` cu fișierele Compose și scripturile aprobate. Creează directoarele persistente mysql, caddy/data, caddy/config și backups sub volumul montat `/srv/ubook-data`. Directorul `/etc/ubook` trebuie protejat cu mod 0700. Configurația `/etc/ubook/productie.env` și cheia backupului `/etc/ubook/backup.passphrase` trebuie să aparțină root, cu mod 0600. Păstrează cheia separat de copia exportată.
+5. Configurează GitHub environment `productie`, restricționat la main. După verificarea claim-ului OIDC exact, configurează providerul, rolul limitat și documentul SSM din `deploy/aws/`. Verifică versiunea SSM Agent și versiunea documentului. Permisiunile sunt limitate la document, instanță, citirea stării execuției și a Free Plan.
+
+## Configurație protejată
+
+Completează `APP_HOST=ubook-studenti.duckdns.org`, `UBOOK_PUBLIC_IP=56.228.150.245`, `MYSQL_IMAGE` cu imaginea MySQL 8.4 verificată prin digest, `MYSQL_DATABASE=ubook_db`, utilizatorul local al aplicației, parole MySQL distincte, `DATABASE_URL` cu gazda mysql și `SESSION_SECRET` aleator. Poți configura separat `MIGRATION_DATABASE_URL` dacă folosești un utilizator pentru migrări. Specifică `CADDY_STATIC_COMPOSE` cu calea existentă a paginii statice.
+
+Pentru pilot pornește cu `MAIL_TRANSPORT=disabled` și lista `REGISTRATION_PILOT_EMAILS` goală. După confirmarea condițiilor și a expeditorului, configurează `MAIL_TRANSPORT=brevo`, `BREVO_API_KEY`, `MAIL_FROM` și numai adrese pilot autorizate. Compose fixează domeniul ulbsibiu.ro. Parolele, cheia Brevo și adresele pilot rămân în configurația protejată.
+
+## CI și CD
+
+CI păstrează workflow-ul existent. CD ascultă `workflow_run` pentru CI finalizat cu succes în urma unui push pe main. Verifică repository-ul și commitul curent, construiește imagini GHCR pentru x86-64, apoi folosește digesturile. Niciun secret de producție nu intră în build.
+
+Variabila GitHub `CD_PUBLICARE_IMAGINI` permite publicarea imaginilor după aprobare. Confirmă vizibilitatea publică a pachetelor GHCR. După configurarea environmentului și verificarea `UBOOK_AWS_ROLE_ARN`, `UBOOK_INSTANCE_ID` și `UBOOK_SSM_DOCUMENT_VERSION`, variabila `CD_AUTOMAT_ACTIV` permite etapa de lansare, cu aprobare separată. Înaintea SSM, workflow-ul verifică planul FREE activ și soldul pozitiv.
+
+## Operare pe instanță
+
+După aprobarea și configurarea efectivă, scriptul de lansare primește două digesturi SHA-256, API și web:
+
+```bash
+sudo /opt/ubook/productie/lansare.sh sha256:<DIGEST_API> sha256:<DIGEST_WEB>
+```
+
+Scriptul verifică volumul și capacitatea înainte de descărcare: minimum 3 GiB pe discul Docker, 1 GiB pe volumul de date și 512 MiB memorie disponibilă. Acestea sunt praguri operaționale conservatoare pentru prima versiune. Verifică manual și volumele viitoare. Scriptul validează Compose și Caddy, descarcă imaginile, pornește MySQL, creează backup criptat și aplică migrările. Pentru CD, migrațiile trebuie să fie compatibile cu versiunea activă cât timp aceasta poate primi scrieri. Migrațiile incompatibile necesită o fereastră de mentenanță și o restaurare verificată, cu aprobare distinctă. La prima lansare pornește Caddy al aplicației după oprirea Caddy static. Verifică public sănătatea API. La eșec, oprește containerele API și Caddy candidate, iar CD raportează eroarea. În cazul eșecului inițial încearcă repornirea paginii statice.
+
+După o lansare validată, pornirea și oprirea se fac cu manifestul activ:
+
+```bash
+cd /opt/ubook/productie
+sudo docker compose --env-file /etc/ubook/productie.env --env-file activa.env up -d
+sudo docker compose --env-file /etc/ubook/productie.env --env-file activa.env stop
+sudo docker compose --env-file /etc/ubook/productie.env --env-file activa.env ps
+```
+
+Verifică `https://ubook-studenti.duckdns.org/api/health`, certificatul, redirecționarea și porturile. MySQL rămâne în rețeaua internă.
+
+## Backup și recuperare
+
+```bash
+sudo /opt/ubook/productie/backup.sh creeaza
+sudo /opt/ubook/productie/backup.sh verifica /srv/ubook-data/backups/<COPIE.sql.gz.gpg>
+sudo /opt/ubook/productie/backup.sh restaureaza-test /srv/ubook-data/backups/<COPIE.sql.gz.gpg>
+```
+
+Backupul și restaurarea folosesc același lock cu deploy și rollback. Backupul logic este comprimat și criptat AES256 prin GPG. Verificarea include SHA-256, decriptarea și integritatea arhivei. Restaurarea de test folosește un container MySQL izolat și verifică tabelele necesare. Pe t3.small măsoară memoria și spațiul înaintea lansării unei a doua instanțe MySQL.
+
+Exportul de pe EC2 rămâne de verificat: transferă exclusiv copia criptată și suma SHA-256, printr-un canal administrativ SSM autorizat, într-un director local protejat în afara repository-ului. Verifică suma și decriptarea local. Păstrează separat cheia.
+
+Dacă migrarea este compatibilă înapoi, revenirea explicită la manifestul precedent se face astfel:
+
+```bash
+sudo /opt/ubook/productie/revenire.sh confirma-schema-compatibila anterioara
+```
+
+Dacă o lansare nouă a eșuat și manifestul activ rămas este ultima versiune bună, folosește `confirma-schema-compatibila activa`. Pentru scheme incompatibile, evaluează recuperarea datelor și pierderile de scrieri înainte de aprobarea unei restaurări reale. Restaurarea de test nu modifică baza de producție. Q-014 aprobată: API-ul curăță datele de autentificare expirate la pornire și o dată pe oră în producție. Contoarele sunt păstrate cel puțin pe durata ferestrei maxime de o oră. Istoricul administrativ rămâne separat. După restaurarea de test și exportul local verificat, rulează `sudo /opt/ubook/productie/backup.sh roteste /srv/ubook-data/backups/<COPIE.sql.gz.gpg> confirma-restore-si-export` pentru a elimina perechile mai vechi de șapte zile, păstrând copia verificată. Repetă operația după fiecare backup verificat și exportat.
+
+## Cost și verificări de acceptare
+
+În AWS Budgets configurează numai buget standard de 25 USD brut, cu praguri 75% și 90%, după confirmarea gratuității. Introdu adresa de notificare direct în consola AWS. Monitorizează soldul separat.
+
+Dovezile în producție rămase sunt migrațiile, persistența, exportul și restaurarea unei copii, revenirea cu schemă compatibilă, CI/CD, HTTPS cu numele public și reînnoirea, health check, livrarea reală, înscrierea pilot, autentificarea, deconectarea, rolurile și accesul evaluatorului. Consemnează rezultatele efective în REQUIREMENTS.
+
+## Dovezi locale din 23 decembrie 2026
+
+- Docker Desktop 29.9.2, Node.js 22.24.0, MySQL 8.4 și Mailpit au funcționat în proiectul local dedicat `ubook-local-verificare`. Portul local MySQL a fost 33306.
+- Cele două migrări s-au aplicat pe o bază sintetică nouă. Ulterior, comanda de migrare din imaginea API a confirmat că schema era la zi.
+- Au trecut 15 teste de integrare MySQL, inclusiv retenția și acțiunea administrativă. La cinci autentificări concurente pentru adrese diferite, cu IP comun, p95 a fost 654 ms în mediul local. Confirmarea performanței pe EC2 rămâne dependentă de lansarea autorizată.
+- Imaginile locale API și web s-au construit. Dimensiunile raportate de Docker au fost aproximativ 843 MB și 92 MB. Verificarea spațiului și a memoriei EC2 înainte de lansare rămâne necesară. Configurația Caddy 2.11.9 din imagine a trecut validarea.
+- Trei conturi sintetice au rămas în MySQL după restart. Backupul criptat a fost creat, decriptat pentru verificare, restaurat într-un container izolat și copiat într-un director local separat. Proba a reutilizat scriptul de backup cu adaptarea căilor și a verificării proprietarului la mediul local. Am corectat directorul GPG utilizat.
+- Proba de rollback a folosit două imagini API cu digesturi diferite, create local din aceeași versiune funcțională, un Caddy HTTP de laborator și MySQL sintetic. Scriptul de revenire, cu adaptările locale ale Compose, portului și lock-ului, a schimbat imaginea, a inversat manifestele și a păstrat health check-ul funcțional. Nu există încă două versiuni istorice publicate ale aplicației pentru o probă de revenire după o migrare reală.
+- Free Plan a fost confirmat activ cu 90,38 USD credit. Reautentificarea a restabilit accesul EC2 pentru citirea Elastic IP. GitHub CLI a confirmat accesul la repository.
+
+În total au trecut 46 de teste: 18 unitare, 15 MySQL, două Chromium, trei HTTP/SEO, patru de politică CD și patru de configurare/backup. Lint, build, ledger-lint și git diff --check au trecut. Auditul npm a raportat zero vulnerabilități cunoscute, iar imaginea API conține mysql2 3.25.0. Copia sintetică exportată a fost verificată și păstrată local în afara repository-ului.
+
+Activarea CD și verificarea live a serviciilor rămân în așteptarea aprobării.
+
+## Review independent înainte de integrare
+
+Citirea EC2 a confirmat 1905 MiB RAM total, 1388 MiB disponibili, 12 GiB liberi pe discul sistemului și 13 GiB pe EBS. Docker ocupa 185,2 MB pentru două imagini. Păstrează numai digesturile UBook necesare și efectuează curățarea versiunilor ieșite din uz după verificarea manifestelor active și precedente. Nu folosi curățarea globală Docker.

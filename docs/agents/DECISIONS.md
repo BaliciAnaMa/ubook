@@ -19,6 +19,10 @@ Proiectul a fost redenumit din ULBooks în UBook la 2026-12-09. Mențiunile din 
 - D-013 · Versiunile runtime și regulile Hello + Login
 - D-014 · Confirmarea instituțională înainte de stabilirea parolei
 - D-015 · Identitatea vizuală revizuită a primei versiuni UBook
+- D-016 · Publicarea controlată și deploy prin OIDC
+- D-017 · Brevo Free și pilot cu acces limitat
+- D-018 · Monitorizarea gratuită a creditelor
+- D-019 · Retenția datelor de autentificare și a copiilor
 
 ### [Hosting](decisions/hosting.md)
 - D-010 · Găzduire planificată pe AWS EC2
@@ -153,3 +157,42 @@ Proiectul a fost redenumit din ULBooks în UBook la 2026-12-09. Mențiunile din 
 - **Evidence:** Aprobarea din 2026-12-10 și intrările DS pentru revizuirea Hello + Login din registrul de design.
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-10
+
+## D-016 · Publicarea controlată și deploy prin OIDC
+- **Status:** approved
+- **Date:** 2026-12-23
+- **Rule:** Folosește subdomeniul gratuit `ubook-studenti.duckdns.org` condiționat de disponibilitate, Elastic IP existent și HTTPS automat Caddy. Publică imagini OCI publice GHCR fără secrete sau date personale, prin digest. Declanșează CD separat după CI verde pe versiunea curentă din main, cu OIDC și document SSM dedicat instanței.
+- **Rule:** Activarea CD și publicarea cer aprobarea explicită. Păstrează datele MySQL pe EBS, aplică migrările Prisma și verifică sănătatea API prin HTTPS. Păstrează copii criptate și exportă o copie locală. Revenirea la imaginile precedente cere verificarea compatibilității schemei.
+- **Why:** Asigură o lansare repetabilă, cu identitate temporară și date persistente.
+- **Evidence:** Planul de publicare aprobat înaintea întreruperii și confirmarea continuării din 2026-12-23.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-23
+
+## D-017 · Brevo Free și pilot cu acces limitat
+- **Status:** approved
+- **Date:** 2026-12-23
+- **Rule:** În producție acceptă exclusiv domeniul ulbsibiu.ro. Folosește Brevo Free prin HTTPS după verificarea expeditorului și a livrării. Păstrează Mailpit local și în CI. Înscrierea reală rămâne închisă până la clarificarea protecției datelor și a condițiilor Free Plan. Pilotul folosește numai adrese autorizate.
+- **Rule:** Accesul evaluatorului la ambele roluri se pregătește fără publicarea credențialelor și fără crearea conturilor reale neautorizate.
+- **Why:** Limitează datele reale și expedierea până la verificarea condițiilor de lansare.
+- **Evidence:** Aprobarea explicită a planului de publicare și a limitelor pilotului.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-23
+
+## D-018 · Monitorizarea gratuită a creditelor
+- **Status:** approved
+- **Date:** 2026-12-23
+- **Rule:** Bugetul personal este 0 lei. Păstrează AWS Free Plan și creditele existente. Folosește AWS Budgets standard numai dacă notificările sunt gratuite, cu reperul lunar de 25 USD brut și alerte la 75% și 90%. Oprește configurarea opțiunilor care solicită plată personală sau schimbarea planului.
+- **Why:** Respectă condiția financiară a utilizatoarei și actualizează monitorizarea manuală descrisă în D-012.
+- **Evidence:** Aprobarea explicită a notificărilor gratuite și a bugetului personal zero.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-23
+
+## D-019 · Retenția datelor de autentificare și a copiilor
+- **Status:** approved
+- **Date:** 2026-12-23
+- **Rule:** Elimină cererile și tokenurile expirate și sesiunile expirate sau inactive în maximum 24 de ore. Elimină contoarele după fereastra maximă, cu marjă de maximum 24 de ore. Păstrează istoricul administrativ separat.
+- **Rule:** Păstrează copii criptate rotative șapte zile și o copie locală verificată. Eliminarea copiilor depășite urmează confirmării restaurării și exportului.
+- **Why:** Aplică minimizarea datelor și reduce creșterea bazei și a spațiului de backup.
+- **Evidence:** Aprobarea explicită Q-014 din conversație.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-23

@@ -1,5 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { config } from "dotenv";
+import type { MailConfig } from "./mail.js";
+import { domainAllowed, normalizeEmail } from "./security.js";
 
 config({ path: fileURLToPath(new URL("../../../.env", import.meta.url)), quiet: true });
 
@@ -41,13 +43,33 @@ export function loadConfig() {
   const sessionSecret = required("SESSION_SECRET");
   if (Buffer.byteLength(sessionSecret) < 32) throw new Error("SESSION_SECRET trebuie să aibă cel puțin 32 de octeți.");
 
-  const mailHost = process.env.MAIL_HOST?.trim();
-  if (!production && !mailHost) throw new Error("Pentru rularea locală configurează serverul SMTP de test.");
-  const mail = mailHost ? {
-    host: mailHost,
-    port: integer("MAIL_PORT", 1025, 1, 65535),
-    from: required("MAIL_FROM"),
-  } : undefined;
+  let pilotEmails: Set<string> | undefined;
+  let mail: MailConfig | undefined;
+  if (production) {
+    if (domains.size !== 1 || !domains.has("ulbsibiu.ro")) {
+      throw new Error("În producție domeniul instituțional acceptat este exclusiv ulbsibiu.ro.");
+    }
+    try {
+      const entries = process.env.REGISTRATION_PILOT_EMAILS?.trim() || "";
+      pilotEmails = new Set(entries ? entries.split(",").map(value => normalizeEmail(value)) : []);
+      if ([...pilotEmails].some(email => !domainAllowed(email, domains))) throw new Error();
+    } catch {
+      throw new Error("REGISTRATION_PILOT_EMAILS trebuie să conțină adrese instituționale separate prin virgulă.");
+    }
+    const transport = required("MAIL_TRANSPORT");
+    if (transport === "brevo") {
+      mail = { type: "brevo", apiKey: required("BREVO_API_KEY"), from: normalizeEmail(required("MAIL_FROM")) };
+    } else if (transport !== "disabled") {
+      throw new Error("În producție MAIL_TRANSPORT trebuie să fie brevo sau disabled.");
+    }
+  } else {
+    mail = {
+      type: "mailpit",
+      host: required("MAIL_HOST"),
+      port: integer("MAIL_PORT", 1025, 1, 65535),
+      from: required("MAIL_FROM"),
+    };
+  }
 
   return {
     databaseUrl: parsedDatabase,
@@ -62,6 +84,7 @@ export function loadConfig() {
     registrationIpLimit: integer("REGISTRATION_IP_LIMIT", 20, 1, 1000),
     registrationAddressLimit: integer("REGISTRATION_ADDRESS_LIMIT", 3, 1, 100),
     mail,
+    pilotEmails,
   };
 }
 

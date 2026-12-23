@@ -361,6 +361,7 @@ function Confirmation({ previousEmail }: { previousEmail: string }) {
         {notice && <p className="notice success" role="status">{notice}</p>}
         <button type="submit" disabled={busy}>{busy ? 'Se trimite…' : 'Retrimite e-mailul'}</button>
       </form>}
+      {showResend && <p>Nu ai primit un mesaj nou? <Link to="/inregistrare">Reia înregistrarea</Link>.</p>}
       <Link to="/autentificare" className={state === 'success' ? 'button primary' : undefined}>Mergi la autentificare</Link>
     </section>
   </main>;

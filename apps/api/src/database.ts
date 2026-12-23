@@ -1,4 +1,4 @@
-import { Inject, Injectable, type OnModuleDestroy } from "@nestjs/common";
+import { Inject, Injectable, type BeforeApplicationShutdown } from "@nestjs/common";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { PrismaClient } from "./generated/prisma/client.js";
 import { CONFIG, type AppConfig } from "./config.js";
@@ -16,14 +16,14 @@ export function createPrisma(url: URL) {
 }
 
 @Injectable()
-export class Database implements OnModuleDestroy {
+export class Database implements BeforeApplicationShutdown {
   readonly client: PrismaClient;
 
   constructor(@Inject(CONFIG) config: AppConfig) {
     this.client = createPrisma(config.databaseUrl);
   }
 
-  onModuleDestroy() {
+  beforeApplicationShutdown() {
     return this.client.$disconnect();
   }
 }

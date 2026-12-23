@@ -1,0 +1,10 @@
+[
+  {
+    "Notification": { "NotificationType": "ACTUAL", "ComparisonOperator": "GREATER_THAN", "Threshold": 75, "ThresholdType": "PERCENTAGE" },
+    "Subscribers": [{ "SubscriptionType": "EMAIL", "Address": "<ADRESA_APROBATA>" }]
+  },
+  {
+    "Notification": { "NotificationType": "ACTUAL", "ComparisonOperator": "GREATER_THAN", "Threshold": 90, "ThresholdType": "PERCENTAGE" },
+    "Subscribers": [{ "SubscriptionType": "EMAIL", "Address": "<ADRESA_APROBATA>" }]
+  }
+]

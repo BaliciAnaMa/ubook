@@ -1,0 +1,7 @@
+{
+  "BudgetName": "UBook - 25 USD brut",
+  "BudgetLimit": { "Amount": "25", "Unit": "USD" },
+  "CostTypes": { "IncludeCredit": false, "IncludeRefund": false, "UseBlended": false, "UseAmortized": false },
+  "TimeUnit": "MONTHLY",
+  "BudgetType": "COST"
+}
