@@ -20,7 +20,7 @@
 - Q-010 · Ce algoritm va fi folosit pentru hash-ul parolelor? · _answered_
 - Q-011 · Ce configurație EC2 se încadrează în creditul disponibil? · _answered_
 - Q-012 · Cum legăm confirmarea adresei de persoana care a ales parola? · _answered_
-- Q-013 · Ce subdomeniu gratuit va folosi UBook? · _investigating_
+- Q-013 · Ce subdomeniu gratuit va folosi UBook? · _answered_
 - Q-014 · Cât păstrăm înregistrările de autentificare expirate? · _answered_
 - Q-015 · Care este durata implicită a rezervării? · _answered_
 - Q-016 · Cât timp au participanții pentru confirmarea unui schimb circular? · _answered_
@@ -110,11 +110,11 @@
 - **Owner note:** Planul de implementare și validarea designului așteaptă aprobarea separată.
 
 ## Q-013 · Ce subdomeniu gratuit va folosi UBook?
-- **Status:** investigating
+- **Status:** answered 2026-12-24
 - **Blocks:** Configurarea adresei publice nominale și a certificatului aferent.
 - **Who answers:** Responsabilul proiectului
-- **Proposed answer:** Verifică disponibilitatea în Duck DNS pentru `ubook-studenti.duckdns.org`. La interogarea DNS publică din 2026-12-10, `ubook.duckdns.org` avea deja un record A, iar alternativa răspundea NXDOMAIN. Răspunsul NXDOMAIN nu confirmă disponibilitatea în contul furnizorului.
-- **Owner note:** După aprobare, folosește IPv4-ul Elastic IP existent, HTTPS automat Caddy cu datele de certificat pe volumul existent și actualizează `APP_ORIGIN`. Nu sunt necesare un domeniu cumpărat sau resurse AWS suplimentare.
+- **Answer:** Originea oficială aprobată este `https://ubook-app.duckdns.org`. Înregistrarea A configurată manual răspunde cu Elastic IP-ul existent, 56.228.150.245.
+- **Recorded as:** D-016.
 
 ## Q-014 · Cât păstrăm înregistrările de autentificare expirate?
 - **Status:** answered 2026-12-23

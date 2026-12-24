@@ -165,12 +165,12 @@ Proiectul a fost redenumit din ULBooks în UBook la 2026-12-09. Mențiunile din 
 ## D-016 · Publicarea controlată și deploy prin OIDC
 - **Status:** approved
 - **Date:** 2026-12-23
-- **Rule:** Folosește subdomeniul gratuit `ubook-studenti.duckdns.org` condiționat de disponibilitate, Elastic IP existent și HTTPS automat Caddy. Publică imagini OCI publice GHCR fără secrete sau date personale, prin digest. Declanșează CD separat după CI verde pe versiunea curentă din main, cu OIDC și document SSM dedicat instanței.
+- **Rule:** Folosește `https://ubook-app.duckdns.org` ca origine publică unică, Elastic IP existent și HTTPS automat Caddy. Publică imagini OCI publice GHCR fără secrete sau date personale, prin digest. Declanșează CD separat după CI verde pe versiunea curentă din main, cu OIDC și document SSM dedicat instanței.
 - **Rule:** Activarea CD și publicarea cer aprobarea explicită. Păstrează datele MySQL pe EBS, aplică migrările Prisma și verifică sănătatea API prin HTTPS. Păstrează copii criptate și exportă o copie locală. Revenirea la imaginile precedente cere verificarea compatibilității schemei.
 - **Why:** Asigură o lansare repetabilă, cu identitate temporară și date persistente.
-- **Evidence:** Planul de publicare aprobat înaintea întreruperii și confirmarea continuării din 2026-12-23.
+- **Evidence:** Planul de publicare aprobat înaintea întreruperii și aprobarea originii oficiale la 24 decembrie 2026.
 - **Source:** user · confidence high
-- **Confirmed:** 2026-12-23
+- **Confirmed:** 2026-12-24
 
 ## D-017 · Brevo Free și pilot cu acces limitat
 - **Status:** approved
