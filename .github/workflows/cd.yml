@@ -1,6 +1,7 @@
 name: Publicare UBook
 
 on:
+  workflow_dispatch:
   workflow_run:
     workflows: ["Verificări UBook"]
     branches: [main]
@@ -16,8 +17,42 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  proba-oidc:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'BaliciAnaMa/ubook' &&
+      github.ref == 'refs/heads/main'
+    environment: productie
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      id-token: write
+    env:
+      AWS_ROLE: ${{ vars.UBOOK_AWS_ROLE_ARN }}
+      AWS_PAGER: ""
+    steps:
+      - name: Obține acces temporar pentru probă
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.UBOOK_AWS_ROLE_ARN }}
+          role-session-name: ubook-proba-${{ github.run_id }}
+          aws-region: eu-north-1
+          role-duration-seconds: 900
+      - name: Confirmă rolul asumat și planul activ
+        shell: bash
+        run: |
+          [[ "$AWS_ROLE" =~ ^arn:aws:iam::([0-9]{12}):role/UBook-Publicare$ ]]
+          cont="${BASH_REMATCH[1]}"
+          identitate=$(aws sts get-caller-identity --query Arn --output text)
+          [[ "$identitate" == "arn:aws:sts::$cont:assumed-role/UBook-Publicare/ubook-proba-$GITHUB_RUN_ID" ]]
+          aws freetier get-account-plan-state --region us-east-1 --output json |
+            jq -e '(.accountPlanType == "FREE") and (.accountPlanStatus == "ACTIVE") and
+              (.accountPlanRemainingCredits.unit == "USD") and (.accountPlanRemainingCredits.amount > 0)' >/dev/null
+          printf '%s\n' 'Rolul OIDC și planul AWS Free activ au fost verificate.'
+
   imagini:
     if: >-
+      github.event_name == 'workflow_run' &&
       vars.CD_PUBLICARE_IMAGINI == 'true' &&
       github.repository == 'BaliciAnaMa/ubook' &&
       github.event.workflow_run.conclusion == 'success' &&
@@ -70,7 +105,7 @@ jobs:
           done
 
   lansare:
-    if: vars.CD_AUTOMAT_ACTIV == 'true'
+    if: github.event_name == 'workflow_run' && vars.CD_AUTOMAT_ACTIV == 'true'
     needs: imagini
     environment: productie
     runs-on: ubuntu-latest

@@ -93,3 +93,7 @@ Citirea EC2 a confirmat 1905 MiB RAM total, 1388 MiB disponibili, 12 GiB liberi 
 ## Stadiul pregătirii domeniului oficial
 
 Environmentul `productie` acceptă ramura `main`. Rolul `UBook-Publicare` și documentul `UBook-Lansare` v1 sunt configurate cu referințele în environment. Validarea federării live este necesară înainte de activare. SSM Agent era online la verificare, însă comenzile de inventariere din sesiunea administrativă au întors `AccessDenied`. Aplicarea configurației Caddy și probele HTTPS pentru hostname depind de rezolvarea accesului. Verificările izolate anterioare ale persistenței, migrării, backupului și restaurării rămân evidențele locale. Contul folosește AWS Free Plan. Bugetul standard așteaptă destinatarul notificărilor.
+
+## Probă manuală OIDC înainte de activare
+
+Workflow-ul `cd.yml` poate fi declanșat prin `gh workflow run cd.yml --ref main` după integrarea probei. Jobul `proba-oidc` rulează în environmentul `productie`, verifică identitatea STS asumată și confirmă Free Plan activ cu sold pozitiv. Executarea manuală omite joburile de imagini și lansare. Proba nu execută nicio comandă SSM.
