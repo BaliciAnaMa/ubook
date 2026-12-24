@@ -106,3 +106,5 @@ MySQL 8.4.13 rulează pe `/srv/ubook-data/mysql`, fără port publicat. Testul d
 Documentul SSM `UBook-Lansare` v1 este activ și coincide cu fișierul versionat. Politica rolului limitează SendCommand la document și instanță. Proba de asumare OIDC în workflow rămâne deschisă.
 
 Pentru cheia Brevo folosește o sesiune administrativă autorizată fără capturarea intrării, cu prompt fără ecou și stocare directă în `/etc/ubook/productie.env`, root 0600. Expeditorul verificat este configurat pe server. Transportul rămâne dezactivat și allowlist-ul gol până la testarea controlată. Verifică sursa mesajului pentru adresa fizică și alte informații nedorite înainte de pilot.
+
+Proba API izolată pe EC2 a întors HTTP 200 și `status: ok` pentru MySQL. Containerul temporar a fost eliminat. Domeniul public a rămas pe pagina statică.
