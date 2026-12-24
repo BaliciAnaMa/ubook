@@ -93,3 +93,18 @@ Citirea EC2 a confirmat 1905 MiB RAM total, 1388 MiB disponibili, 12 GiB liberi 
 ## Stadiul pregătirii domeniului oficial
 
 Environmentul `productie` acceptă ramura `main`. Rolul `UBook-Publicare` și documentul `UBook-Lansare` v1 sunt configurate cu referințele în environment. Validarea federării live este necesară înainte de activare. SSM Agent era online la verificare, însă comenzile de inventariere din sesiunea administrativă au întors `AccessDenied`. Aplicarea configurației Caddy și probele HTTPS pentru hostname depind de rezolvarea accesului. Verificările izolate anterioare ale persistenței, migrării, backupului și restaurării rămân evidențele locale. Contul folosește AWS Free Plan. Bugetul standard așteaptă destinatarul notificărilor.
+
+## Dovezi pentru prima lansare
+
+CI [51578125321](https://github.com/BaliciAnaMa/ubook/actions/runs/51578125321) a declanșat publicarea imaginilor pentru commit-ul `bc086ee` în [51579401720](https://github.com/BaliciAnaMa/ubook/actions/runs/51579401720). Jobul de lansare a fost omis. Accesul anonim prin digest și descărcarea pe EC2 au trecut:
+
+- API — `ghcr.io/balicianama/ubook-api@sha256:bd967baff9d3d7bb84fb143b9d52357c73049dfbe097d1f23bfb298c7d2f0554`.
+- Web — `ghcr.io/balicianama/ubook-web@sha256:04965e57a277df95e9b9621eaf09e62c5098199684d0c773a6d5d068fe0ad0ba`.
+
+MySQL 8.4.13 rulează pe `/srv/ubook-data/mysql`, fără port publicat. Testul de persistență a scris, recitit după repornire și eliminat un rând sintetic. Configurația Caddy din imagine a fost validată fără preluarea porturilor. Ambele migrări Prisma s-au aplicat pe EC2. Backupul criptat a fost verificat prin sumă și decriptare, iar restaurarea a confirmat tabelele necesare într-un container izolat. Revenirea între versiuni are probă locală. Exportul offsite și revenirea între lansări reale rămân de verificat.
+
+Documentul SSM `UBook-Lansare` v1 este activ și coincide cu fișierul versionat. Politica rolului limitează SendCommand la document și instanță. Proba de asumare OIDC în workflow rămâne deschisă.
+
+Pentru cheia Brevo folosește o sesiune administrativă autorizată fără capturarea intrării, cu prompt fără ecou și stocare directă în `/etc/ubook/productie.env`, root 0600. Expeditorul verificat este configurat pe server. Transportul rămâne dezactivat și allowlist-ul gol până la testarea controlată. Verifică sursa mesajului pentru adresa fizică și alte informații nedorite înainte de pilot.
+
+Proba API izolată pe EC2 a întors HTTP 200 și `status: ok` pentru MySQL. Containerul temporar a fost eliminat. Domeniul public a rămas pe pagina statică.
