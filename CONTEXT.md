@@ -32,3 +32,7 @@ UBook este proiectul individual P64 pentru studenții Facultății de Inginerie,
 - GitHub environment `productie` este limitat la `main`. Providerul OIDC, rolul `UBook-Publicare` și documentul regional `UBook-Lansare`, versiunea 1, există. Variabilele de referință ale environmentului sunt configurate. Validarea federării live rămâne de efectuat. Comutatoarele CD și publicarea GHCR rămân inactive.
 - AWS Free Plan este activ, cu 89,7446 USD la verificare. Alerta standard de 25 USD așteaptă destinatarul notificărilor. Agentul SSM este online, dar probele Run Command pentru inventarierea Caddy au returnat `AccessDenied`. Diagnosticarea accesului, validarea și preluarea controlată a configurației Caddy sunt următorul pas înainte de verificarea TLS.
 - Brevo Free și cheia restricționată există conform utilizatoarei. Urmează verificarea expeditorului, introducerea securizată a cheii și proba controlată înainte de pilot. Detaliile și ordinea pregătirii sunt în [planul de publicare](docs/PLAN-PREGATIRE-PUBLICARE.md).
+
+## Reluare — proba OIDC
+
+Proba manuală din `.github/workflows/cd.yml` este limitată la `main` și environmentul `productie`. După integrare rulează `gh workflow run cd.yml --ref main` și verifică în execuția manuală `proba-oidc=success`, `imagini=skipped` și `lansare=skipped`. Cheia Brevo se introduce separat de către utilizatoare pe server. Activarea lansării nu face parte din probă.

@@ -97,3 +97,21 @@ test('Construirea imaginilor și verificarea lansării folosesc originea oficial
   assert.match(caddy, /^\{\$APP_HOST\} \{/m);
   assert.match(caddy, /redir https:\/\/\{\$APP_HOST\}\{uri\} permanent/);
 });
+
+test('Proba OIDC manuală este izolată de publicare și lansare', () => {
+  const workflow = readFileSync(resource('../../.github/workflows/cd.yml'), 'utf8');
+  assert.match(workflow, /^  workflow_dispatch:$/m);
+  const extract = name => workflow.split(new RegExp('^  ' + name + ':\\n', 'm'))[1].split(/^  [\w-]+:\s*$/m)[0];
+  for (const job of ['imagini', 'lansare']) {
+    assert.match(extract(job), /github\.event_name == 'workflow_run'/);
+  }
+  const probe = extract('proba-oidc');
+  assert.match(probe, /github\.event_name == 'workflow_dispatch'/);
+  assert.match(probe, /github\.ref == 'refs\/heads\/main'/);
+  assert.match(probe, /github\.repository == 'BaliciAnaMa\/ubook'/);
+  assert.match(probe, /^    environment: productie$/m);
+  assert.match(probe, /^      id-token: write$/m);
+  assert.doesNotMatch(probe, /packages:\s*write|send-command|docker|checkout|lansare\.sh/);
+  assert.match(probe, /aws sts get-caller-identity/);
+  assert.match(probe, /aws freetier get-account-plan-state/);
+});
