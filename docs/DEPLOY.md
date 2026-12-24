@@ -97,3 +97,12 @@ Environmentul `productie` acceptă ramura `main`. Rolul `UBook-Publicare` și do
 ## Probă manuală OIDC înainte de activare
 
 Workflow-ul `cd.yml` poate fi declanșat prin `gh workflow run cd.yml --ref main` după integrarea probei. Jobul `proba-oidc` rulează în environmentul `productie`, verifică identitatea STS asumată și confirmă Free Plan activ cu sold pozitiv. Executarea manuală omite joburile de imagini și lansare. Proba nu execută nicio comandă SSM.
+
+
+## Prima lansare automată
+
+[CI pe main](https://github.com/BaliciAnaMa/ubook/actions/runs/51581601944), [proba manuală OIDC](https://github.com/BaliciAnaMa/ubook/actions/runs/51581604986) și [lansarea automată](https://github.com/BaliciAnaMa/ubook/actions/runs/51582476663) au trecut. Jobul manual a omis imaginile și lansarea. Execuția automată a publicat imaginile și a lansat versiunea prin documentul SSM dedicat.
+
+Originea oficială a răspuns HTTPS 200. Health a verificat API și MySQL. Au trecut probele de canonical, HTML public, noindex, 404, redirecționare de la Elastic IP, cookie CSRF Secure și refuzul autentificării fără cont sau sesiune. Lista pilot este goală și transportul aplicației rămâne dezactivat.
+
+Mesajul de probă trimis separat din EC2 a fost acceptat de Brevo cu HTTP 201 după înlocuirea cheii. Primirea, conținutul și fluxul real de confirmare rămân de verificat înaintea pilotului. Detaliile de persistență, backup și restaurare pre-lansare sunt consemnate în PR #6.
