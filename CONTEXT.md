@@ -36,3 +36,15 @@ UBook este proiectul individual P64 pentru studenții Facultății de Inginerie,
 ## Reluare — proba OIDC
 
 Proba manuală din `.github/workflows/cd.yml` este limitată la `main` și environmentul `productie`. După integrare rulează `gh workflow run cd.yml --ref main` și verifică în execuția manuală `proba-oidc=success`, `imagini=skipped` și `lansare=skipped`. Cheia Brevo se introduce separat de către utilizatoare pe server. Activarea lansării nu face parte din probă.
+
+## Reluare — rezultat probă OIDC și Brevo
+
+- PR #7 a fost integrat prin `deadc3f`. Proba OIDC manuală [51581604986](https://github.com/BaliciAnaMa/ubook/actions/runs/51581604986) a asumat rolul UBook-Publicare și a verificat AWS Free activ. Joburile de imagini și lansare au fost omise de execuția manuală.
+- Cheia Brevo este prezentă în fișierul protejat root 0600. Proba tranzacțională a răspuns HTTP 401, cheie respinsă, fără expediere. Următorul pas: verifică sau înlocuiește cheia din același cont cu expeditorul verificat, apoi repetă proba. Transportul și înscrierea publică rămân dezactivate. Acest rezultat inițial a fost depășit de proba cu cheia înlocuită descrisă mai jos. Pentru fluxul complet este necesară o adresă instituțională controlată, introdusă numai în allowlist.
+
+
+## Reluare — prima lansare live
+
+- Prima lansare automată [51582476663](https://github.com/BaliciAnaMa/ubook/actions/runs/51582476663) a trecut după [CI 51581601944](https://github.com/BaliciAnaMa/ubook/actions/runs/51581601944) și proba [OIDC 51581604986](https://github.com/BaliciAnaMa/ubook/actions/runs/51581604986).
+- React, Caddy, NestJS și MySQL sunt disponibile prin originea oficială. Health a răspuns 200 cu status ok. Au trecut testele HTTP pentru pre-randare, canonical, noindex și 404, redirecționarea IP și refuzul autentificării neautorizate. Transportul e-mail este dezactivat, iar allowlist-ul este gol.
+- Brevo a acceptat o probă la expeditorul verificat după înlocuirea cheii. Urmează confirmarea primirii și verificarea absenței informațiilor personale nedorite în mesaj. Numai după aceste verificări și introducerea unei adrese instituționale controlate se activează transportul pentru pilot și se verifică fluxul complet de cont.
