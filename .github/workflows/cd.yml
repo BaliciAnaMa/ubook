@@ -8,6 +8,9 @@ on:
 
 permissions: {}
 
+env:
+  ORIGINE: https://ubook-app.duckdns.org
+
 concurrency:
   group: ubook-productie
   cancel-in-progress: false
@@ -59,7 +62,7 @@ jobs:
             docker buildx build --platform linux/amd64 --push \
               --tag "ghcr.io/balicianama/ubook-$image:$RELEASE_SHA" \
               --metadata-file "$metadata" \
-              --build-arg PUBLIC_ORIGIN=https://ubook-studenti.duckdns.org \
+              --build-arg PUBLIC_ORIGIN="$ORIGINE" \
               -f "deploy/production/Dockerfile.$image" .
             digest=$(jq -er '."containerimage.digest"' "$metadata")
             [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
@@ -83,7 +86,6 @@ jobs:
       API_DIGEST: ${{ needs.imagini.outputs.api }}
       WEB_DIGEST: ${{ needs.imagini.outputs.web }}
       RELEASE_SHA: ${{ needs.imagini.outputs.sha }}
-      ORIGINE: https://ubook-studenti.duckdns.org
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

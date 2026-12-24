@@ -25,3 +25,10 @@ UBook este proiectul individual P64 pentru studenții Facultății de Inginerie,
 - AWS Free Plan este activ, cu 89,7446 USD la 24 decembrie, expirare la 9 iunie 2027, EC2 pornit, EBS criptat și SSM online. HTTPS pe Elastic IP răspunde 200. DuckDNS răspunde NXDOMAIN. Providerul GitHub OIDC, documentul SSM dedicat și environmentul GitHub `productie` sunt de configurat după aprobare.
 - Pentru publicare, următorii pași sunt rezervarea DuckDNS pe Elastic IP, verificarea expeditorului Brevo Free și păstrarea cheii în configurația protejată, apoi aprobarea configurării environmentului GitHub, OIDC și SSM și aprobarea separată a activării CD. Catalogul, anunțurile, chatul și twist-ul sunt planificate.
 - Feedbackul după demonstrație, anunțurile reale și AI_LOG redactat personal rămân de completat. Nu sunt autorizate modificări de infrastructură în această etapă.
+
+## Reluare — domeniul oficial și pregătirea CD
+
+- Originea oficială este `https://ubook-app.duckdns.org` (D-016, Q-013). DNS răspunde cu Elastic IP-ul existent. Configurația Caddy și originea din workflow au fost actualizate în ramura `chore/domeniu-si-cd`. Verificarea publică TLS rămâne după aplicarea configurației pe server.
+- GitHub environment `productie` este limitat la `main`. Providerul OIDC, rolul `UBook-Publicare` și documentul regional `UBook-Lansare`, versiunea 1, există. Variabilele de referință ale environmentului sunt configurate. Validarea federării live rămâne de efectuat. Comutatoarele CD și publicarea GHCR rămân inactive.
+- AWS Free Plan este activ, cu 89,7446 USD la verificare. Alerta standard de 25 USD așteaptă destinatarul notificărilor. Agentul SSM este online, dar probele Run Command pentru inventarierea Caddy au returnat `AccessDenied`. Diagnosticarea accesului, validarea și preluarea controlată a configurației Caddy sunt următorul pas înainte de verificarea TLS.
+- Brevo Free și cheia restricționată există conform utilizatoarei. Urmează verificarea expeditorului, introducerea securizată a cheii și proba controlată înainte de pilot. Detaliile și ordinea pregătirii sunt în [planul de publicare](docs/PLAN-PREGATIRE-PUBLICARE.md).

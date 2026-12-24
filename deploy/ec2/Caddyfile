@@ -2,6 +2,12 @@
 	default_sni {$UBOOK_PUBLIC_IP}
 }
 
+ubook-app.duckdns.org {
+	root * /srv
+	header X-Content-Type-Options nosniff
+	file_server
+}
+
 {$UBOOK_PUBLIC_IP} {
 	tls {
 		issuer acme {
@@ -10,7 +16,5 @@
 		}
 	}
 
-	root * /srv
-	header X-Content-Type-Options nosniff
-	file_server
+	redir https://ubook-app.duckdns.org{uri} permanent
 }

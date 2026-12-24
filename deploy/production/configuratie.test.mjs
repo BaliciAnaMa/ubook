@@ -77,3 +77,23 @@ test('Backupul și restaurarea obțin același lock înaintea operațiunilor', (
     assert.match(block, /verifica_datele\s+blocheaza_operatiuni/);
   }
 });
+
+test('Pagina statică folosește domeniul oficial și redirecționează accesul prin IP', () => {
+  const caddy = readFileSync(resource('../ec2/Caddyfile'), 'utf8');
+  assert.match(caddy, /^ubook-app\.duckdns\.org \{\n\s+root \* \/srv/m);
+  assert.match(caddy, /\{\$UBOOK_PUBLIC_IP\} \{\n\s+tls \{[\s\S]*?profile shortlived[\s\S]*?redir https:\/\/ubook-app\.duckdns\.org\{uri\} permanent/);
+  assert.equal((caddy.match(/file_server/g) ?? []).length, 1);
+});
+
+test('Construirea imaginilor și verificarea lansării folosesc originea oficială comună', () => {
+  const workflow = readFileSync(resource('../../.github/workflows/cd.yml'), 'utf8');
+  const compose = readFileSync(resource('compose.yaml'), 'utf8');
+  const caddy = readFileSync(resource('Caddyfile'), 'utf8');
+  assert.match(workflow, /^env:\n\s+ORIGINE: https:\/\/ubook-app\.duckdns\.org$/m);
+  assert.doesNotMatch(workflow, /ubook-studenti\.duckdns\.org/);
+  assert.match(workflow, /--build-arg PUBLIC_ORIGIN="\$ORIGINE"/);
+  assert.match(workflow, /TEST_BUILD_URL="\$ORIGINE" TEST_PUBLIC_ORIGIN="\$ORIGINE"/);
+  assert.match(compose, /APP_ORIGIN: https:\/\/\$\{APP_HOST:/);
+  assert.match(caddy, /^\{\$APP_HOST\} \{/m);
+  assert.match(caddy, /redir https:\/\/\{\$APP_HOST\}\{uri\} permanent/);
+});

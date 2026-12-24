@@ -24,6 +24,8 @@ flowchart LR
   API --> Mail["Mailpit · dezvoltare și CI"]
 ```
 
+Originea publică oficială este `https://ubook-app.duckdns.org` (D-016). Stadiul publicării este consemnat în [ghidul de deploy](docs/DEPLOY.md).
+
 Variabilele și valorile de pornire sunt în `.env.example`. `APP_ORIGIN` este originea URL-ului din browser și este folosită la verificarea CSRF și construirea linkurilor. `INSTITUTIONAL_DOMAINS` conține domenii exacte separate prin virgulă. `MAIL_HOST`, `MAIL_PORT` și `MAIL_FROM` configurează expeditorul de test.
 
 ## Verificări și stadiu

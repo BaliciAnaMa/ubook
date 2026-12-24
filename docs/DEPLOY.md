@@ -7,14 +7,14 @@ Configurația candidată se află în `deploy/production/` și `.github/workflow
 ## Pregătire
 
 1. Verifică planul AWS activ, soldul, instanța, montarea EBS, spațiul disponibil, memoria și disponibilitatea SSM. Folosește profilul `ubook-proiect` și regiunea `eu-north-1`. Comanda `aws login --profile ubook-proiect --region eu-north-1` deschide autentificarea în browser, dacă este necesară reautentificarea.
-2. Rezervă gratuit numele `ubook-studenti.duckdns.org` în Duck DNS, cu IPv4 `56.228.150.245`. Confirmă înregistrarea A înainte de emiterea certificatului.
+2. Domeniul oficial `ubook-app.duckdns.org` este rezervat și are înregistrarea A `56.228.150.245`. Caddy servește pagina statică și, la lansare, aplicația pe acest hostname. Accesul prin IP redirecționează la hostname.
 3. În Brevo Free, adaugă expeditorul UBook și verifică adresa autorizată. Creează o cheie restricționată pentru e-mail tranzacțional, introdu-o exclusiv în configurația protejată de pe server. Verifică dezactivarea urmăririi linkurilor de confirmare și primirea efectivă în căsuța autorizată.
 4. Configurează pe instanță directorul protejat `/opt/ubook/productie` cu fișierele Compose și scripturile aprobate. Creează directoarele persistente mysql, caddy/data, caddy/config și backups sub volumul montat `/srv/ubook-data`. Directorul `/etc/ubook` trebuie protejat cu mod 0700. Configurația `/etc/ubook/productie.env` și cheia backupului `/etc/ubook/backup.passphrase` trebuie să aparțină root, cu mod 0600. Păstrează cheia separat de copia exportată.
-5. Configurează GitHub environment `productie`, restricționat la main. După verificarea claim-ului OIDC exact, configurează providerul, rolul limitat și documentul SSM din `deploy/aws/`. Verifică versiunea SSM Agent și versiunea documentului. Permisiunile sunt limitate la document, instanță, citirea stării execuției și a Free Plan.
+5. Configurează GitHub environment `productie`, restricționat la main. După verificarea subiectului OIDC exact, compus din prefixul imutabil al repository-ului, environmentul `productie` și `workflow_ref` pentru `.github/workflows/cd.yml@refs/heads/main`, configurează providerul, rolul limitat și documentul SSM din `deploy/aws/`. Verifică versiunea SSM Agent și versiunea documentului. Permisiunile sunt limitate la document, instanță, citirea stării execuției și a Free Plan.
 
 ## Configurație protejată
 
-Completează `APP_HOST=ubook-studenti.duckdns.org`, `UBOOK_PUBLIC_IP=56.228.150.245`, `MYSQL_IMAGE` cu imaginea MySQL 8.4 verificată prin digest, `MYSQL_DATABASE=ubook_db`, utilizatorul local al aplicației, parole MySQL distincte, `DATABASE_URL` cu gazda mysql și `SESSION_SECRET` aleator. Poți configura separat `MIGRATION_DATABASE_URL` dacă folosești un utilizator pentru migrări. Specifică `CADDY_STATIC_COMPOSE` cu calea existentă a paginii statice.
+Completează `APP_HOST=ubook-app.duckdns.org`, `UBOOK_PUBLIC_IP=56.228.150.245`, `MYSQL_IMAGE` cu imaginea MySQL 8.4 verificată prin digest, `MYSQL_DATABASE=ubook_db`, utilizatorul local al aplicației, parole MySQL distincte, `DATABASE_URL` cu gazda mysql și `SESSION_SECRET` aleator. Poți configura separat `MIGRATION_DATABASE_URL` dacă folosești un utilizator pentru migrări. Specifică `CADDY_STATIC_COMPOSE` cu calea existentă a paginii statice.
 
 Pentru pilot pornește cu `MAIL_TRANSPORT=disabled` și lista `REGISTRATION_PILOT_EMAILS` goală. După confirmarea condițiilor și a expeditorului, configurează `MAIL_TRANSPORT=brevo`, `BREVO_API_KEY`, `MAIL_FROM` și numai adrese pilot autorizate. Compose fixează domeniul ulbsibiu.ro. Parolele, cheia Brevo și adresele pilot rămân în configurația protejată.
 
@@ -43,7 +43,7 @@ sudo docker compose --env-file /etc/ubook/productie.env --env-file activa.env st
 sudo docker compose --env-file /etc/ubook/productie.env --env-file activa.env ps
 ```
 
-Verifică `https://ubook-studenti.duckdns.org/api/health`, certificatul, redirecționarea și porturile. MySQL rămâne în rețeaua internă.
+Verifică `https://ubook-app.duckdns.org/api/health`, certificatul, redirecționarea și porturile. MySQL rămâne în rețeaua internă.
 
 ## Backup și recuperare
 
@@ -88,3 +88,8 @@ Activarea CD și verificarea live a serviciilor rămân în așteptarea aprobăr
 ## Review independent înainte de integrare
 
 Citirea EC2 a confirmat 1905 MiB RAM total, 1388 MiB disponibili, 12 GiB liberi pe discul sistemului și 13 GiB pe EBS. Docker ocupa 185,2 MB pentru două imagini. Păstrează numai digesturile UBook necesare și efectuează curățarea versiunilor ieșite din uz după verificarea manifestelor active și precedente. Nu folosi curățarea globală Docker.
+
+
+## Stadiul pregătirii domeniului oficial
+
+Environmentul `productie` acceptă ramura `main`. Rolul `UBook-Publicare` și documentul `UBook-Lansare` v1 sunt configurate cu referințele în environment. Validarea federării live este necesară înainte de activare. SSM Agent era online la verificare, însă comenzile de inventariere din sesiunea administrativă au întors `AccessDenied`. Aplicarea configurației Caddy și probele HTTPS pentru hostname depind de rezolvarea accesului. Verificările izolate anterioare ale persistenței, migrării, backupului și restaurării rămân evidențele locale. Contul folosește AWS Free Plan. Bugetul standard așteaptă destinatarul notificărilor.
