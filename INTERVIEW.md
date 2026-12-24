@@ -122,13 +122,13 @@ Categoriile se suprapun și totalul depășește opt. Cheltuielile declarate sun
 
 Trasabilitatea implementării și testelor se păstrează în [REQUIREMENTS.md](docs/REQUIREMENTS.md). Aceste rezultate informează cerințele, fără a demonstra implementarea lor.
 
-## Propuneri de reguli — în așteptarea aprobării
+## Propunerile rezultate din cercetare
 
 1. **Rezervare** (Q-015): implicit 7 zile, configurabil. Preferința majoritară este 5/8, iar cele trei răspunsuri pentru 48 de ore justifică flexibilitatea.
 2. **Confirmare circulară** (Q-016): implicit 24 de ore, configurabil. Este opțiunea cu cele mai multe răspunsuri (3/8), urmată de 48 de ore (2/8). O limită clară reduce timpul în care materialele sunt indisponibile.
 3. **Refuz înainte de finalizare** (Q-017): anulează propunerea inițială, notifică ceilalți participanți și caută un alt ciclu valid, dacă există. Orice propunere nouă necesită confirmarea tuturor participanților. Un singur refuz nu atrage sancțiuni automate; abuzurile repetate se tratează separat prin raportare și moderare.
 
-A treia propunere combină preferințele pentru înlocuitor (3/8) și notificare (1/8). Continuarea parțială (2/8) poate fi posibilă numai dacă rezultă un alt ciclu valid, cu acorduri noi. Restricționarea (3/8) este o preocupare legitimă privind seriozitatea, dar o sancțiune automată pentru un refuz poate penaliza schimbarea justificată a disponibilității. Fiecare transfer din ciclul inițial depinde de celelalte, astfel că anularea păstrează integritatea schimbului. Propunerile necesită aprobare explicită înainte de implementare și teste pentru refuz, notificarea celorlalți, recomputarea ciclului și reconfirmarea unanimă.
+A treia propunere combină preferințele pentru înlocuitor (3/8) și notificare (1/8). Continuarea parțială (2/8) poate fi posibilă numai dacă rezultă un alt ciclu valid, cu acorduri noi. Restricționarea (3/8) este o preocupare legitimă privind seriozitatea, dar o sancțiune automată pentru un refuz poate penaliza schimbarea justificată a disponibilității. Fiecare transfer din ciclul inițial depinde de celelalte, astfel că anularea păstrează integritatea schimbului. Propunerile au fost aprobate și completate la 24 decembrie 2026 în D-020–D-022. Implementarea și testele pentru refuz, notificare, recomputarea ciclului și reconfirmare rămân planificate.
 
 ## Limitări și dovezi rămase
 

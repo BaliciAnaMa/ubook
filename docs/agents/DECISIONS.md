@@ -23,6 +23,10 @@ Proiectul a fost redenumit din ULBooks în UBook la 2026-12-09. Mențiunile din 
 - D-017 · Brevo Free și pilot cu acces limitat
 - D-018 · Monitorizarea gratuită a creditelor
 - D-019 · Retenția datelor de autentificare și a copiilor
+- D-020 · Durata și exclusivitatea rezervării
+- D-021 · Confirmarea și eligibilitatea ciclurilor
+- D-022 · Refuzul înainte de confirmarea completă
+- D-023 · Acoperirea academică inițială și extensibilitatea ULBS
 
 ### [Hosting](decisions/hosting.md)
 - D-010 · Găzduire planificată pe AWS EC2
@@ -196,3 +200,40 @@ Proiectul a fost redenumit din ULBooks în UBook la 2026-12-09. Mențiunile din 
 - **Evidence:** Aprobarea explicită Q-014 din conversație.
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-23
+
+## D-020 · Durata și exclusivitatea rezervării
+- **Status:** approved
+- **Date:** 2026-12-24
+- **Rule:** Rezervarea durează implicit 7 zile, configurabil. Un material nu poate avea simultan două rezervări active incompatibile. La expirare sau anulare devine disponibil dacă nu este implicat în altă operațiune validă.
+- **Why:** Cinci dintre cei opt respondenți din Inginerie preferă șapte zile, iar trei preferă 48 de ore. Exclusivitatea tranzacțională este cerută de P64.
+- **Evidence:** [INTERVIEW.md](../../INTERVIEW.md), Q-015 și aprobarea explicită.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-24
+
+## D-021 · Confirmarea și eligibilitatea ciclurilor
+- **Status:** approved
+- **Date:** 2026-12-24
+- **Rule:** Confirmarea are termen implicit de 24 de ore, configurabil. Lungimea maximă este configurabilă, cu suport inițial pentru două și trei persoane. Fiecare legătură corespunde unui material concret și disponibil. Fiecare participant confirmă pentru sine, iar propunerea necesită acordul tuturor.
+- **Why:** 24 de ore este opțiunea cu cele mai multe răspunsuri. Materialele disponibile și acordurile individuale păstrează integritatea schimbului cerută de P64.
+- **Evidence:** [INTERVIEW.md](../../INTERVIEW.md), Q-016 și aprobarea explicită.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-24
+
+## D-022 · Refuzul înainte de confirmarea completă
+- **Status:** approved
+- **Date:** 2026-12-24
+- **Rule:** Refuzul anulează propunerea inițială, notifică ceilalți participanți și eliberează în siguranță blocările ori rezervările asociate exclusiv propunerii. Sistemul caută un alt ciclu valid, dacă există. Alternativa cere acorduri noi de la toți. Un singur refuz nu atrage sancțiuni automate. Abuzurile repetate pot fi tratate prin raportare și moderare.
+- **Why:** Trei respondenți propun un înlocuitor, iar unul menționează notificarea. Anularea și reconfirmarea protejează schimbul împotriva transferurilor parțiale fără consimțământ.
+- **Evidence:** [INTERVIEW.md](../../INTERVIEW.md), Q-017 și aprobarea explicită. Expirarea și anularea ulterioară sunt discutate separat în Q-019 și Q-020.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-24
+
+## D-023 · Acoperirea academică inițială și extensibilitatea ULBS
+- **Status:** approved
+- **Date:** 2026-12-24
+- **Rule:** Acoperirea inițială include ISM, CALC, TI, IEDM și EA, pentru cohortele active din anii I–IV în 2026–2027. Acestea sunt programele reprezentate în cercetare. Sursele academice provin exclusiv de la ULBS.
+- **Rule:** Facultățile, programele, duratele de studiu și planurile pe promoții sunt date gestionabile fără schimbarea codului. Dezactivarea unei entități academice păstrează istoricul anunțurilor, rezervărilor și schimburilor. Modelul relațional detaliat necesită o aprobare separată.
+- **Why:** Datele inițiale răspund proiectului P64, iar înregistrarea structurii academice ca date permite extinderea la nivelul ULBS.
+- **Evidence:** [INTERVIEW.md](../../INTERVIEW.md), [CURRICULUM.md](../../CURRICULUM.md) și aprobarea explicită.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-24

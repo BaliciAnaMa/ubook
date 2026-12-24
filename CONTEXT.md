@@ -11,14 +11,17 @@ UBook este proiectul individual P64 pentru studenții Facultății de Inginerie,
 - **Material de studiu** — carte, îndrumar sau alt material asociat unei discipline.
 - **Anunț** — ofertă de vânzare, schimb sau oferire gratuită a unui material.
 - **Listă de dorințe** — materiale căutate de student pentru care poate primi notificări de potrivire.
-- **Rezervare** — alocarea temporară a unui material unui student; durata implicită este încă propusă (Q-015).
+- **Rezervare** — alocarea temporară a unui material unui student; durata implicită este de șapte zile, configurabilă (D-020).
 - **Predare** — transfer fizic în campus, cu confirmarea ambilor participanți.
-- **Schimb circular** — ciclu valid de schimb între doi sau trei studenți, cu acordul tuturor; durata confirmării și regula de refuz sunt propuneri Q-016 și Q-017.
+- **Schimb circular** — ciclu valid de schimb între doi sau trei studenți, cu acordul tuturor; confirmarea în 24 de ore și refuzul sunt reglementate în D-021 și D-022.
 - **Student / Administrator** — rolurile și limitele de acces aprobate în D-003.
 
-## Stadiu și reluarea lucrului — 23 decembrie 2026
+## Stadiu și reluarea lucrului — 24 decembrie 2026
 
 - Hello + Login și pregătirea publicării automate, backupului criptat și retenției au fost integrate prin PR #2, merge `2df15da`. CD rămâne dezactivat.
-- Cercetarea reală Google Forms este documentată în `INTERVIEW.md`, cu opt participanți de la Inginerie și un răspuns suplimentar. Propunerile de business Q-015–Q-017 așteaptă aprobare. Q-018 privește acceptarea chestionarului în locul interviurilor individuale sau completarea acestora.
-- Urmează verificarea CI și integrarea documentației cercetării. Apoi: sursele oficiale pentru `CURRICULUM.md`, clarificarea inputului uman cu profesorul, DuckDNS și Brevo, aprobarea activării CD și verificarea aplicației live. Catalogul, anunțurile, chatul și twist-ul sunt planificate.
+- Cercetarea reală Google Forms este documentată în `INTERVIEW.md`, cu opt participanți de la Inginerie și un răspuns suplimentar. Q-015–Q-017 sunt confirmate în D-020–D-022. Q-019 și Q-020 tratează expirarea și anularea ulterioară. Q-018 privește acceptarea chestionarului în locul interviurilor individuale sau completarea acestora.
+- Cercetarea a fost integrată prin PR #3, merge `6251cd9`. CI pe main a trecut în execuția 51570292074.
+- `CURRICULUM.md` conține sursele oficiale, exemplele verificate și structura inventarului. D-023 aprobă ISM, CALC, TI, IEDM și EA pentru cohortele active I–IV din 2026–2027. Potrivirea planurilor și fișelor rămâne parțială.
+- AWS Free Plan este activ, cu 89,7446 USD la 24 decembrie, expirare la 9 iunie 2027, EC2 pornit, EBS criptat și SSM online. HTTPS pe Elastic IP răspunde 200. DuckDNS răspunde NXDOMAIN. Providerul GitHub OIDC, documentul SSM dedicat și environmentul GitHub `productie` sunt de configurat după aprobare.
+- Pentru publicare, următorii pași sunt rezervarea DuckDNS pe Elastic IP, verificarea expeditorului Brevo Free și păstrarea cheii în configurația protejată, apoi aprobarea configurării environmentului GitHub, OIDC și SSM și aprobarea separată a activării CD. Catalogul, anunțurile, chatul și twist-ul sunt planificate.
 - Feedbackul după demonstrație, anunțurile reale și AI_LOG redactat personal rămân de completat. Nu sunt autorizate modificări de infrastructură în această etapă.

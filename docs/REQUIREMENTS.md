@@ -14,9 +14,11 @@
 | P64.4 · Lista de dorințe, job de potrivire, deduplicare și test | Registru design | Planificat. |
 | P64.5–6 · Rezervare tranzacțională, test de concurență pe MySQL, predare confirmată bilateral | Registru design | Planificat. |
 | P64.7–10 · Chat privat, evaluări după predare, raportări, discipline și cost mediu | Registru design, D-003 | Planificat. |
-| Twist P64 · Cicluri de doi și trei studenți, confirmarea tuturor, refuz și teste automate | Registru design | Planificat. [Cercetarea](../INTERVIEW.md) fundamentează propunerile Q-016 și Q-017, care așteaptă aprobarea. |
+| Twist P64 · Cicluri de doi și trei studenți, confirmarea tuturor, refuz și teste automate | Registru design | Planificat. [Cercetarea](../INTERVIEW.md) fundamentează deciziile D-021 și D-022. Expirarea și anularea ulterioară sunt deschise în Q-019 și Q-020. |
 | Imagini redimensionate, eliminarea EXIF și protejarea datelor personale | D-003 și registru design | Încărcarea și testele EXIF sunt planificate. |
 | Input uman real: cercetare cu studenții | [INTERVIEW.md](../INTERVIEW.md) | Chestionar real, 9 răspunsuri voluntare, 8 analizate pentru Inginerie. Cerința celor trei interviuri individuale necesită confirmare sau completare (Q-018). |
-| Catalog după disciplină, an și specializare, anunțuri, notificări, rezervări, chat, evaluări și schimb circular | [Trasabilitatea cercetării](../INTERVIEW.md#concluzii-și-trasabilitate) | Cerințe susținute de cercetare; implementarea și testele P64 sunt planificate. Durata rezervării este propusă în Q-015. |
-| Feedback după demonstrație, programă, bibliografii, seed și anunțuri reale | Surse universitare și dovezi viitoare | În așteptarea datelor reale verificabile. |
+| Catalog după disciplină, an și specializare, anunțuri, notificări, rezervări, chat, evaluări și schimb circular | [Trasabilitatea cercetării](../INTERVIEW.md#concluzii-și-trasabilitate) | Cerințe susținute de cercetare; implementarea și testele P64 sunt planificate. Durata și exclusivitatea rezervării sunt aprobate în D-020. |
+| Programă și bibliografii oficiale | [Inventar ULBS](../CURRICULUM.md), D-023 | Documentare parțială. Matricea indică sursele și lipsurile pe cohorte. Seed-ul rămâne planificat. |
+| Extensibilitate și administrarea datelor academice | [Direcția catalogului](ACADEMICS.md), D-023 | Aprobat ca direcție. Modelul, importul, filtrarea și administrarea rămân planificate. |
+| Feedback după demonstrație și anunțuri reale | Dovezi viitoare | De colectat. |
 | Predare, demonstrație și evidențe metodologice | `SUBMISSION.md`, `RESPONSE.md`, `AI_LOG.md` și video | Pentru evaluare. Utilizatoarea redactează personal jurnalul AI și răspunsul. |
