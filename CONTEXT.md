@@ -48,3 +48,45 @@ Proba manuală din `.github/workflows/cd.yml` este limitată la `main` și envir
 - Prima lansare automată [51582476663](https://github.com/BaliciAnaMa/ubook/actions/runs/51582476663) a trecut după [CI 51581601944](https://github.com/BaliciAnaMa/ubook/actions/runs/51581601944) și proba [OIDC 51581604986](https://github.com/BaliciAnaMa/ubook/actions/runs/51581604986).
 - React, Caddy, NestJS și MySQL sunt disponibile prin originea oficială. Health a răspuns 200 cu status ok. Au trecut testele HTTP pentru pre-randare, canonical, noindex și 404, redirecționarea IP și refuzul autentificării neautorizate. Transportul e-mail este dezactivat, iar allowlist-ul este gol.
 - Brevo a acceptat o probă la expeditorul verificat după înlocuirea cheii. Urmează confirmarea primirii și verificarea absenței informațiilor personale nedorite în mesaj. Numai după aceste verificări și introducerea unei adrese instituționale controlate se activează transportul pentru pilot și se verifică fluxul complet de cont.
+
+## Reluare — pilotul de autentificare
+
+- [PR #8](https://github.com/BaliciAnaMa/ubook/pull/8) a fost integrat prin `06598e7`, după CI verde la push și pe PR. Configurația live rămâne sub CD.
+- Utilizatoarea a confirmat că mesajul de probă Brevo a sosit și nu afișează informații personale nedorite. Pilotul permite exact o adresă instituțională controlată, introdusă fără ecou direct în configurația protejată a serverului. După aplicarea configurației în API, testul complet cere participarea utilizatoarei pentru deschiderea linkului și alegerea parolei în browser. Înregistrarea publică rămâne închisă.
+
+## Reluare — 26 decembrie 2026
+
+- Utilizatoarea a confirmat salvarea adresei pilot direct pe EC2. Comanda din 24 decembrie s-a oprit înainte de actualizarea API. La reluare, SSM a întors `AccessDenied` înainte să execute diagnosticul. Urmează reautentificarea profilului `ubook-proiect`, verificarea flagurilor fără afișarea valorilor și preluarea configurației de către API dacă este necesară. Înscrierea publică rămâne închisă.
+- După validarea manuală a autentificării, prima etapă de interfață va propune fundația comună, navigare și pagini principale distincte pentru Student și Administrator, pe baza D-003, D-009, D-015 și a registrului de design. Direcția vizuală și mockup-urile administrative se aprobă înaintea implementării. Autorizația pe server rămâne obligatorie.
+
+## Reluare — diagnostic pilot și temă
+
+- După reautentificare, SSM a executat diagnosticul pe EC2. În fișierul protejat există o singură intrare de allowlist, dar valoarea este goală. Transportul este dezactivat atât în fișier, cât și în API. Cheia este prezentă. Pentru test, utilizatoarea reintroduce adresa prin prompt ascuns pe instanța care are Elastic IP-ul 56.228.150.245. Apoi reaplică doar serviciul API și verifică transportul și cardinalitatea listei fără afișarea valorilor.
+- Direcția vizuală pentru cele două zone a fost aprobată. Prima accesare trebuie să folosească Light Mode indiferent de preferința sistemului. Reutilizează cheia localStorage `ubook-tema` și aplică alegerea validă înainte de afișare, pentru paginile publice, autentificare, Student și Administrator. Păstrează comutatorul accesibil soare/lună. Implementarea urmează după validarea pilotului.
+
+## Reluare — persistența configurației pilot
+
+- Pe 26 decembrie, metadatele arată că fișierul root 0600 `/etc/ubook/productie.env` de pe volumul de sistem a fost creat și modificat ultima dată pe 24 decembrie, înaintea lansării active. Configurația Compose atașată API-ului indică acest fișier, iar valorile neconfidențiale verificate coincid: pilot gol și transport dezactivat. Amprentele scripturilor de pe EC2 coincid cu Git. Workflow-ul și scripturile de lansare și revenire citesc fișierul, iar manifestele lor conțin digesturi. Nu s-a putut confirma unde a fost afișată confirmarea manuală anterioară.
+- Pe EC2 a fost instalată comanda protejată `sudo /opt/ubook/productie/configureaza-pilot.sh`. Ea cere o singură adresă prin prompt ascuns, actualizează atomic fișierul sub blocarea folosită de deploy, actualizează numai API-ul și confirmă setările efective în container. La eșec restaurează configurația anterioară. Configurația rămâne pe volumul persistent de sistem, iar deploy-urile o citesc. Următorul pas este introducerea unică a adresei și confirmarea fluxului în browser.
+
+## Reluare — autentificare validată și fundație vizuală
+
+- Utilizatoarea a confirmat validarea completă a pilotului în browser: înscriere, e-mail, confirmare, parolă, autentificare și deconectare.
+- Ramura `feat/fundatie-vizuala` aplică Light Mode înainte de prima afișare, păstrează alegerea manuală și actualizează zona Student. Panoul Administrator are [o machetă pentru aprobare](docs/design/mocks/revizuire/administrare.html), fără rute sau operațiuni noi în aplicație.
+- Utilizatoarea a aprobat deschiderea instituțională condiționată de verificările de securitate, strict pentru domeniul aprobat, cu rol Student implicit și contul pilot promovat prin mecanismul auditat. Deschiderea necesită o schimbare explicită a politicii de pilot din configurația API. Limitele curente per IP/per adresă nu asigură un plafon global de expediere.
+- Propunere tehnică înainte de lansare: mod de înscriere explicit, cu pilot drept implicit și revenire prin configurație protejată, plafon tranzacțional comun pentru înscriere și retrimitere, verificarea originii și domeniului exact, teste pe MySQL pentru cote concurente, tokenuri, duplicate, roluri și revenire. Protejarea fiecărei operațiuni administrative se aplică pe server înainte de implementarea paginilor aprobate.
+- Promovarea contului verificat din pilot la Administrator a fost aplicată și confirmată în MySQL prin mecanismul CLI existent. Acțiunea este în jurnal, iar sesiunile anterioare ale contului au fost revocate. Înscrierea rămâne în modul pilot până la implementarea și verificarea deschiderii instituționale.
+
+## Reluare — candidatul post-pilot
+
+- Pe ramura `feat/fundatie-vizuala` sunt pregătite layout-urile, tema implicită, panoul Administrator și jurnalul autorizat în NestJS. Conținutul indisponibil este marcat. Capturile cu date sintetice sunt în `/tmp/ubook-previzualizari`. Înainte de integrarea interfeței se cere aprobarea vizuală.
+- D-024–D-026 consemnează înscrierea, separarea rolurilor și tema. C-002 documentează citirile administrative. Migrarea cotei și testele pe MySQL real sunt separate de lansare. Confirmă utilizarea contului Brevo și rezerva necesară. Configurația production rămâne pilot până la publicarea și activarea controlată a modului instituțional.
+- Noul Administrator trebuie creat prin CLI-ul protejat după publicarea versiunii care îl include. Contul pilot își păstrează rolul până la autentificarea administratorului dedicat și confirmarea explicită a utilizatoarei.
+- Verificări trecute: 36 teste unitare/de configurare și politică, 16 integrare autentificare și administrare, două probe dedicate de concurență pe MySQL, plus Chromium pentru separarea rolurilor și tastatură. Lint, build și validator Graffino verzi. Capturile dosarului local folosesc exclusiv exemple etichetate. Nu s-a efectuat merge sau deploy în această etapă.
+
+## Reluare — candidat salvat la limita sesiunii
+
+- Utilizatoarea a confirmat că Brevo este folosit exclusiv de UBook și a aprobat plafonul de 240 de trimiteri în orice interval de 24 de ore. Producția rămâne în pilot. Nu s-a pornit publish, merge sau deploy pentru acest candidat.
+- Candidatul conține temă implicită luminoasă și persistentă, layout Student, panoul și jurnalul Administrator cu endpointuri autorizate, modul instituțional configurabil, plafon și migrare MySQL, CLI securizat pentru creare, recuperare și retrogradare. Contul actual păstrează rolul Administrator.
+- Dovezi deja obținute: 36 teste unitare, de configurare și politică, 16 integrare autentificare și administrare pe MySQL real și două teste dedicate înscrierii concurente. Lint, build, validatorul și verificările Chromium au trecut. Capturile locale etichetate sunt în `/tmp/ubook-previzualizari`.
+- Reluare: verifică vizual cele două roluri local și obține aprobarea finală. Deschide PR, urmărește CI și integrează numai după aprobare. Înaintea activării live, actualizează protejat Compose și scriptul administrativ de pe EC2, aplică migrarea prin CD și verifică health. Configurează modul instituțional conform D-024 și testează cu pilotul autorizat. După lansare, creează Administratorul dedicat prin prompt ascuns, verifică autentificarea și panoul, apoi retrogradează contul vechi numai după confirmarea explicită a utilizatoarei. Catalogul, anunțurile, lista de dorințe, rezervările, chatul, raportările și schimburile circulare rămân etape de dezvoltare.

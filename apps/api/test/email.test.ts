@@ -112,3 +112,34 @@ test("pilotul închis respinge și confirmarea sau alegerea parolei pentru linku
     process.env = values;
   }
 });
+
+test("înscrierea instituțională este explicită și păstrează rezervă pentru celelalte trimiteri", () => {
+  const values = { ...process.env };
+  try {
+    production();
+    delete process.env.REGISTRATION_MODE;
+    delete process.env.REGISTRATION_EMAIL_LIMIT;
+    delete process.env.BREVO_RESERVED_SENDS;
+    process.env.REGISTRATION_PILOT_EMAILS = "exemplu@ulbsibiu.ro";
+    assert.equal(loadConfig().pilotEmails?.size, 1);
+    assert.equal(loadConfig().registrationEmailLimit, 240);
+    process.env.REGISTRATION_MODE = "institutional";
+    assert.throws(loadConfig, /Brevo/);
+    process.env.MAIL_TRANSPORT = "brevo";
+    process.env.BREVO_API_KEY = "test-local";
+    assert.equal(loadConfig().pilotEmails, undefined);
+    process.env.BREVO_RESERVED_SENDS = "110";
+    assert.equal(loadConfig().registrationEmailLimit, 190);
+    process.env.REGISTRATION_EMAIL_LIMIT = "120";
+    assert.equal(loadConfig().registrationEmailLimit, 120);
+    process.env.REGISTRATION_EMAIL_LIMIT = "241";
+    assert.throws(loadConfig, /REGISTRATION_EMAIL_LIMIT/);
+    process.env.REGISTRATION_EMAIL_LIMIT = "240";
+    process.env.REGISTRATION_MODE = "pilot";
+    assert.equal(loadConfig().pilotEmails?.size, 1);
+    process.env.REGISTRATION_MODE = "necunoscut";
+    assert.throws(loadConfig, /REGISTRATION_MODE/);
+  } finally {
+    process.env = values;
+  }
+});

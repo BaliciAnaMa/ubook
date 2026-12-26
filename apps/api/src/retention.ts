@@ -11,6 +11,7 @@ export async function cleanupExpired(db: PrismaClient, now = new Date()) {
   await db.session.deleteMany({
     where: { OR: [{ expiresAt: { lte: now } }, { lastActivityAt: { lte: new Date(now.getTime() - 30 * minute) } }] },
   });
+  await db.verificationMailReservation.deleteMany({ where: { createdAt: { lte: new Date(now.getTime() - 24 * hour) } } });
   // Contoarele folosesc ferestre de cel mult o oră, indiferent de acțiunea asociată.
   await db.authAttempt.deleteMany({ where: { windowStart: { lte: new Date(now.getTime() - hour) } } });
 }

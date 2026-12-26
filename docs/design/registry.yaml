@@ -156,6 +156,15 @@ designs:
     status: draft
     notes: >-
       Variante de diagramă pentru doi și trei participanți. Arată materialele, traseul fiecăruia, confirmările individuale și rezultatul. Regula pentru refuz depinde de interviuri.
+  - id: DS-ubook-admin-overview
+    kind: screen
+    title: Administrator · Panoul principal
+    source: null
+    screenshots: []
+    design_ref: mocks/revizuire/administrare.html
+    status: draft
+    notes: >-
+      Layout cu navigare laterală și adaptare mobilă, pentru aprobare înainte de implementare.
   - id: DS-ubook-admin-students
     kind: screen
     title: Administrator · Conturi studenți

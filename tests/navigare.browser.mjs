@@ -23,7 +23,7 @@ test('Navigarea publică și formularele sunt utilizabile la 320, 768 și 1280 p
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${route} la ${width}px`);
       }
       await page.getByRole('button', { name: 'Autentifică-te', exact: true }).click();
-      assert.equal(await page.getByLabel('Adresă instituțională', { exact: true }).getAttribute('aria-invalid'), 'true');
+      assert.equal(await page.getByLabel('Adresă de e-mail', { exact: true }).getAttribute('aria-invalid'), 'true');
       await page.getByLabel('Parolă', { exact: true }).fill('O parolă lungă pentru test');
       await page.getByRole('button', { name: /Afișează parola/ }).click();
       assert.equal(await page.getByLabel('Parolă', { exact: true }).getAttribute('type'), 'text');
@@ -44,7 +44,7 @@ test('Studentul se înscrie, confirmă adresa, se autentifică și se deconectea
     const email = `${randomUUID()}@exemplu.test`;
     const password = 'O parolă lungă pentru test';
     async function fill() {
-      await page.getByLabel('Adresă instituțională', { exact: true }).fill(email);
+      await page.getByLabel('Adresă de e-mail', { exact: true }).fill(email);
       await page.getByLabel('Parolă', { exact: true }).fill(password);
     }
     await page.goto(url + '/inregistrare');
@@ -86,4 +86,36 @@ test('Un link expirat permite reluarea înscrierii chiar după curățarea datel
     await page.getByRole('link', { name: 'Reia înregistrarea', exact: true }).click();
     await page.waitForURL(/\/inregistrare$/);
   } finally { await browser.close(); }
+});
+
+test('Zona Administrator este separată după rol și primește date numai de la API', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 320, height: 800 }, colorScheme: 'dark' });
+    let role = 'STUDENT';
+    let requests = 0;
+    await page.route('**/api/auth/session', route => route.fulfill({ json: { email: 'proba@exemplu.test', role } }));
+    await page.route('**/api/admin/dashboard', route => {
+      requests++;
+      return route.fulfill({ json: { utilizatori: 17, activitate: [] } });
+    });
+    const response = await page.goto(url + '/administrare');
+    assert.equal(response.status(), 200);
+    assert.match(response.headers()['x-robots-tag'], /noindex/);
+    await page.waitForURL('**/cont');
+    assert.equal(requests, 0);
+    role = 'ADMINISTRATOR';
+    await page.goto(url + '/cont');
+    await page.waitForURL('**/administrare');
+    await page.getByRole('heading', { name: 'Panou de administrare', exact: true }).waitFor();
+    await page.getByText('17', { exact: true }).waitFor();
+    assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
+    await page.getByRole('button', { name: 'Activează tema întunecată' }).click();
+    await page.reload();
+    await page.getByRole('button', { name: 'Activează tema luminoasă' }).waitFor();
+    assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  } finally {
+    await browser.close();
+  }
 });

@@ -171,3 +171,24 @@ button:not(.primary):hover, .button:not(.primary):hover { background: var(--subt
   .student-dashboard, .account-welcome { grid-template-columns: 1fr; }
   .account-welcome .campus-art { max-width: 14rem; }
 }
+
+.student-dashboard { margin-block: var(--s6) var(--s8); }
+.account-welcome { background: var(--subtle); border: var(--line) solid var(--separator); border-radius: var(--card); }
+.account-welcome h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.5rem); }
+.account-welcome p { max-width: 38ch; }
+.account-nav { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); border-bottom: var(--line) solid var(--separator); }
+.account-nav a, .account-link { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--control); font-weight: 700; }
+.account-nav a { padding-inline: var(--s2); text-decoration: none; border-radius: var(--radius); }
+.account-nav a:is(:hover, :focus-visible) { background: var(--subtle); text-decoration: underline; }
+.account-nav svg, .account-link svg { flex: none; }
+.account-next, .account-profile { align-content: start; scroll-margin-block-start: var(--s4); padding: var(--s5); }
+.account-profile dl { grid-template-columns: minmax(0, 1fr); gap: var(--s2); }
+
+@media (max-width: 46rem) {
+  .student-dashboard { margin-block: var(--s4) var(--s6); }
+  .account-nav { gap: var(--s1); }
+}
+
+.student-planned { padding-inline: var(--s2); color: var(--muted); }
+.student-planned summary { min-height: var(--control); padding-block: var(--s2); cursor: pointer; }
+.student-planned ul { margin: 0 0 var(--s3); padding-inline-start: var(--s5); }

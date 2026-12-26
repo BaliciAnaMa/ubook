@@ -106,3 +106,19 @@ Workflow-ul `cd.yml` poate fi declanșat prin `gh workflow run cd.yml --ref main
 Originea oficială a răspuns HTTPS 200. Health a verificat API și MySQL. Au trecut probele de canonical, HTML public, noindex, 404, redirecționare de la Elastic IP, cookie CSRF Secure și refuzul autentificării fără cont sau sesiune. Lista pilot este goală și transportul aplicației rămâne dezactivat.
 
 Mesajul de probă trimis separat din EC2 a fost acceptat de Brevo cu HTTP 201 după înlocuirea cheii. Primirea, conținutul și fluxul real de confirmare rămân de verificat înaintea pilotului. Detaliile de persistență, backup și restaurare pre-lansare sunt consemnate în PR #6.
+
+## Înscriere instituțională după pilot
+
+După migrarea cotei, `REGISTRATION_MODE=pilot` rămâne valoarea implicită și folosește lista protejată existentă. Păstrează lista ca opțiune de revenire. Modul `institutional` cere Brevo și verifică domeniul exact `ulbsibiu.ro`. Modificările se fac în configurația root 0600. Fișierul Compose al versiunii de pe instanță trebuie să transmită variabilele noi înainte de recrearea API-ului. Verifică starea API și confirmă valoarea modului fără a afișa configurația completă.
+
+`REGISTRATION_EMAIL_LIMIT` poate fi cel mult 240. `BREVO_RESERVED_SENDS` reprezintă limita rezervată celorlalte trimiteri din același cont, implicit 60. Plafonul UBook este minimul dintre valoarea configurată și diferența până la 300. Confirmă volumul celorlalte trimiteri înainte de activare. Cota locală este comună între înscriere și retrimitere, se verifică în MySQL și rezervă trimiterile cu rezultat incert. La epuizare se răspunde cu 429 și se păstrează linkurile deja emise. Revenirea se face setând `REGISTRATION_MODE=pilot` și recreând numai API-ul.
+
+## Cont Administrator dedicat
+
+După publicarea versiunii cu CLI și instalarea scriptului root 0700 `deploy/production/admin-cont.sh` lângă scripturile aprobate de pe instanță, operatorul autorizat folosește o sesiune interactivă fără capturarea intrării:
+
+- `sudo /opt/ubook/productie/admin-cont.sh creeaza` cere adresa și parola nouă prin prompturi ascunse.
+- `sudo /opt/ubook/productie/admin-cont.sh recupereaza` stabilește o parolă nouă pentru un cont Administrator existent și revocă sesiunile lui. Operatorul verifică identitatea titularului înainte de recuperare.
+- Numai după autentificarea reușită în noul cont și confirmarea utilizatoarei, `sudo /opt/ubook/productie/admin-cont.sh retrogradeaza` trece contul pilot la Student. Păstrează o sesiune activă în contul dedicat în timpul acestei operațiuni.
+
+Toate operațiunile sunt auditate. Parolele au minimum 15 caractere și maximum 72 de octeți UTF-8. Adresele și parolele se introduc la prompt, fără parametri în comandă ori trimitere în conversație. Adresa externă nu permite înscrierea publică.

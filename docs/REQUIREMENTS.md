@@ -22,3 +22,12 @@
 | Extensibilitate și administrarea datelor academice | [Direcția catalogului](ACADEMICS.md), D-023 | Aprobat ca direcție. Modelul, importul, filtrarea și administrarea rămân planificate. |
 | Feedback după demonstrație și anunțuri reale | Dovezi viitoare | De colectat. |
 | Predare, demonstrație și evidențe metodologice | `SUBMISSION.md`, `RESPONSE.md`, `AI_LOG.md` și video | Pentru evaluare. Utilizatoarea redactează personal jurnalul AI și răspunsul. |
+
+
+## Validarea evoluției după pilot
+
+| Cerință | Dovadă | Stadiu |
+|---|---|---|
+| Înscriere instituțională, plafonul de e-mail și revenirea la pilot | D-024, testele de integrare MySQL pentru înscriere | Activarea depinde de verificările de securitate și de rezerva confirmată a contului Brevo. |
+| Separarea conturilor și ruta Administrator | D-025, mecanismul CLI auditat și verificarea rolului în API | Contul pilot își păstrează rolul până la confirmarea accesului dedicat. |
+| Tema luminoasă implicită și layout-urile | D-026, testul pentru tema la prima afișare și testele Chromium | Validare locală. Publicarea interfeței așteaptă aprobarea vizuală. |

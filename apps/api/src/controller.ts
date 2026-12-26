@@ -9,6 +9,13 @@ const sessionCookie = "ubook_session";
 const csrfCookie = "ubook_csrf";
 const setupCookie = "ubook_setup";
 const queued = { message: "Dacă adresa poate fi confirmată, vei primi un mesaj cu instrucțiuni." };
+const auditSelect = { id: true, action: true, createdAt: true } as const;
+const auditOrder = [{ createdAt: "desc" }, { id: "desc" }] as const;
+const auditPageSize = 10;
+
+function auditEntry(entry: { id: string; action: string; createdAt: Date }) {
+  return { id: entry.id, actiune: entry.action, data: entry.createdAt.toISOString() };
+}
 
 function cookie(request: Request, name: string) {
   return request.headers.cookie?.split(";").map(value => value.trim())
@@ -122,6 +129,37 @@ export class ApiController {
   @Get("admin/access")
   admin(@Req() request: Request) {
     return this.auth.verifyAdministrator(cookie(request, sessionCookie));
+  }
+
+  @Get("admin/dashboard")
+  async adminDashboard(@Req() request: Request) {
+    await this.auth.verifyAdministrator(cookie(request, sessionCookie));
+    const db = this.database.client;
+    const [utilizatori, activitate] = await Promise.all([
+      db.account.count(),
+      db.administrativeAction.findMany({ orderBy: [...auditOrder], take: 5, select: auditSelect }),
+    ]);
+    return { utilizatori, activitate: activitate.map(auditEntry) };
+  }
+
+  @Get("admin/jurnal")
+  async adminAudit(@Req() request: Request) {
+    await this.auth.verifyAdministrator(cookie(request, sessionCookie));
+    const { page = "1", action } = request.query;
+    if (typeof page !== "string" || !/^[1-9][0-9]{0,5}$/.test(page) ||
+        (action !== undefined && (typeof action !== "string" || !/^[A-Z_]{1,50}$/.test(action)))) {
+      throw new InvalidInput("Filtrul sau pagina jurnalului nu sunt valide.");
+    }
+    const pagina = Number(page);
+    const where = action === undefined ? {} : { action };
+    const db = this.database.client;
+    const [total, intrari] = await db.$transaction([
+      db.administrativeAction.count({ where }),
+      db.administrativeAction.findMany({
+        where, orderBy: [...auditOrder], skip: (pagina - 1) * auditPageSize, take: auditPageSize, select: auditSelect,
+      }),
+    ]);
+    return { intrari: intrari.map(auditEntry), total, pagina, pagini: Math.ceil(total / auditPageSize) };
   }
 
   @Get("health")
