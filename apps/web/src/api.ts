@@ -1,4 +1,7 @@
 export type Session = { email: string; role: 'STUDENT' | 'ADMINISTRATOR' };
+export type AdminActivity = { id: string; actiune: string; data: string };
+export type AdminDashboard = { utilizatori: number; activitate: AdminActivity[] };
+export type AdminAudit = { intrari: AdminActivity[]; total: number; pagina: number; pagini: number };
 
 export class ApiError extends Error {
   readonly status: number;
@@ -9,14 +12,14 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, payload?: object): Promise<T> {
+async function request<T>(path: string, payload?: object, scope: 'auth' | 'admin' = 'auth'): Promise<T> {
   const headers = new Headers({ Accept: 'application/json' });
   if (payload) {
     const { token } = await request<{ token: string }>('csrf');
     headers.set('Content-Type', 'application/json');
     headers.set('X-CSRF-Token', token);
   }
-  const response = await fetch('/api/auth/' + path, {
+  const response = await fetch('/api/' + scope + '/' + path, {
     method: payload ? 'POST' : 'GET',
     credentials: 'same-origin',
     headers,
@@ -37,4 +40,13 @@ export const api = {
   confirm: (token: string) => request('confirm', { token }),
   resend: (email: string) => request('resend', { email }),
   logout: () => request('logout', {})
+};
+
+export const adminApi = {
+  dashboard: () => request<AdminDashboard>('dashboard', undefined, 'admin'),
+  audit: (page: number, action: string) => {
+    const query = new URLSearchParams({ page: String(page) });
+    if (action) query.set('action', action);
+    return request<AdminAudit>('jurnal?' + query.toString(), undefined, 'admin');
+  },
 };

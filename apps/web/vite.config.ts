@@ -13,7 +13,7 @@ function localDelivery(): Plugin {
         if (request.method !== 'GET' && request.method !== 'HEAD') return next();
         const path = new URL(request.url ?? '/', 'http://localhost').pathname;
         if (path === '/' || path.startsWith('/assets/') || path === '/api' || path.startsWith('/api/')) return next();
-        const isPrivate = privatePaths.has(path);
+        const isPrivate = privatePaths.has(path) || path === '/administrare' || path.startsWith('/administrare/');
         try {
           const content = await readFile(new URL(isPrivate ? './dist/app.html' : './dist/404.html', import.meta.url));
           response.statusCode = isPrivate ? 200 : 404;

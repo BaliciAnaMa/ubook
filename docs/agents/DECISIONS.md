@@ -20,13 +20,15 @@ Proiectul a fost redenumit din ULBooks în UBook la 2026-12-09. Mențiunile din 
 - D-014 · Confirmarea instituțională înainte de stabilirea parolei
 - D-015 · Identitatea vizuală revizuită a primei versiuni UBook
 - D-016 · Publicarea controlată și deploy prin OIDC
-- D-017 · Brevo Free și pilot cu acces limitat
 - D-018 · Monitorizarea gratuită a creditelor
 - D-019 · Retenția datelor de autentificare și a copiilor
 - D-020 · Durata și exclusivitatea rezervării
 - D-021 · Confirmarea și eligibilitatea ciclurilor
 - D-022 · Refuzul înainte de confirmarea completă
 - D-023 · Acoperirea academică inițială și extensibilitatea ULBS
+- D-024 · Înscriere instituțională cu limită comună de expediere
+- D-025 · Cont dedicat Administrator prin operare securizată
+- D-026 · Temă luminoasă la prima vizită
 
 ### [Hosting](decisions/hosting.md)
 - D-010 · Găzduire planificată pe AWS EC2
@@ -172,16 +174,6 @@ Proiectul a fost redenumit din ULBooks în UBook la 2026-12-09. Mențiunile din 
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-24
 
-## D-017 · Brevo Free și pilot cu acces limitat
-- **Status:** approved
-- **Date:** 2026-12-23
-- **Rule:** În producție acceptă exclusiv domeniul ulbsibiu.ro. Folosește Brevo Free prin HTTPS după verificarea expeditorului și a livrării. Păstrează Mailpit local și în CI. Înscrierea reală rămâne închisă până la clarificarea protecției datelor și a condițiilor Free Plan. Pilotul folosește numai adrese autorizate.
-- **Rule:** Accesul evaluatorului la ambele roluri se pregătește fără publicarea credențialelor și fără crearea conturilor reale neautorizate.
-- **Why:** Limitează datele reale și expedierea până la verificarea condițiilor de lansare.
-- **Evidence:** Aprobarea explicită a planului de publicare și a limitelor pilotului.
-- **Source:** user · confidence high
-- **Confirmed:** 2026-12-23
-
 ## D-018 · Monitorizarea gratuită a creditelor
 - **Status:** approved
 - **Date:** 2026-12-23
@@ -237,3 +229,32 @@ Proiectul a fost redenumit din ULBooks în UBook la 2026-12-09. Mențiunile din 
 - **Evidence:** [INTERVIEW.md](../../INTERVIEW.md), [CURRICULUM.md](../../CURRICULUM.md) și aprobarea explicită.
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-24
+
+## D-024 · Înscriere instituțională cu limită comună de expediere
+- **Status:** approved
+- **Date:** 2026-12-26
+- **Rule:** Înscrierea publică acceptă exclusiv domeniul exact ulbsibiu.ro, cu confirmare obligatorie prin Brevo și rol implicit Student. Pilotul rămâne modul implicit de configurare și poate fi reactivat fără schimbări de cod.
+- **Rule:** Inițierea și retrimiterea împart un plafon configurabil, de cel mult 240 de trimiteri în 24 de ore, redus dacă este nevoie pentru trimiterile din același cont Brevo. La epuizare, răspunsul permite reîncercarea ulterioară fără a crea un cont sau a invalida linkuri existente.
+- **Why:** Deschiderea a fost aprobată după validarea pilotului, cu condiția verificării securității și a cotelor reale.
+- **Evidence:** Confirmarea pilotului și aprobarea din conversație. Păstrează celelalte condiții Brevo, Mailpit și confidențialitate din D-017.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-26
+
+## D-025 · Cont dedicat Administrator prin operare securizată
+- **Status:** approved
+- **Date:** 2026-12-26
+- **Rule:** Operatorul poate crea sau recupera prin CLI protejat un cont Administrator dedicat, inclusiv din afara ULBS. Folosește mecanismul existent de autentificare și parole de minimum 15 caractere. Înregistrarea publică nu acordă roluri privilegiate sau excepții de domeniu.
+- **Rule:** Crearea, recuperarea și schimbările de rol se auditează. Sesiunile conturilor afectate sunt revocate. Contul pilot este retrogradat numai după confirmarea explicită că noul Administrator se poate autentifica și folosi panoul.
+- **Why:** Permite verificarea separată a rolurilor, păstrând identitatea instituțională pentru Student și controlul administrativ al excepției.
+- **Evidence:** Aprobarea explicită a conturilor distincte și a mecanismului de recuperare.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-26
+
+## D-026 · Temă luminoasă la prima vizită
+- **Status:** approved
+- **Date:** 2026-12-26
+- **Rule:** Light Mode este implicit, indiferent de tema sistemului. Alegerea manuală validă se păstrează în cheia localStorage ubook-tema și se aplică înaintea primei afișări, inclusiv pe rutele publice și în ambele zone autentificate.
+- **Why:** Păstrează identitatea optată de utilizatoare și elimină afișarea temporară a unei alte teme.
+- **Evidence:** Aprobarea explicită a temei luminoase implicite și a memorării alegerii.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-26

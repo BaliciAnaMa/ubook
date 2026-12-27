@@ -8,6 +8,7 @@ import { InvalidInput, createToken, domainAllowed, hashAttempt, hashToken, isNon
 
 const minute = 60_000;
 const hour = 60 * minute;
+const mailQuotaGuard = "ubook-verification-mail-quota";
 export const sessionDuration = 8 * hour;
 export const setupDuration = 15 * minute;
 const invalidLogin = "Adresa sau parola este incorectă ori contul nu este activ.";
@@ -56,6 +57,21 @@ export class Auth {
     }
   }
 
+  private async lockMailQuota(tx: Prisma.TransactionClient) {
+    const lockTime = new Date();
+    // Ia același lock înaintea citirilor tranzacției, inclusiv când API rulează în mai multe procese.
+    await tx.$executeRaw`INSERT INTO AuthAttempt (\`key\`, windowStart, count)
+      VALUES (${mailQuotaGuard}, ${lockTime}, 0) ON DUPLICATE KEY UPDATE windowStart = ${lockTime}`;
+    const now = new Date();
+    const recentSends = await tx.verificationMailReservation.count({
+      where: { createdAt: { gt: new Date(now.getTime() - 24 * hour) } },
+    });
+    if (recentSends >= this.config.registrationEmailLimit) {
+      throw new HttpException("Limita de e-mailuri de confirmare a fost atinsă. Reîncearcă mai târziu.", 429);
+    }
+    return now;
+  }
+
   private canSendVerification(email: string) {
     return this.mail !== undefined && (this.config.pilotEmails?.has(email) ?? true);
   }
@@ -67,8 +83,8 @@ export class Auth {
     }
     if (!this.canSendVerification(email)) return;
     const token = createToken();
-    const now = new Date();
     const send = await this.database.client.$transaction(async tx => {
+      const now = await this.lockMailQuota(tx);
       if (!await consumeAttempt(tx, hashAttempt(`register:ip:${ip}`, this.config.sessionSecret), hour, this.config.registrationIpLimit, now) ||
           !await consumeAttempt(tx, hashAttempt(`register:email:${email}`, this.config.sessionSecret), hour, this.config.registrationAddressLimit, now)) return false;
 
@@ -82,9 +98,11 @@ export class Auth {
           where: { email, expiresAt: { lte: now } },
           data: replacement,
         });
-        return updated.count === 1;
+        if (updated.count !== 1) return false;
+      } else {
+        await tx.pendingRegistration.create({ data: { email, ...replacement } });
       }
-      await tx.pendingRegistration.create({ data: { email, ...replacement } });
+      await tx.verificationMailReservation.create({ data: { createdAt: now } });
       return true;
     });
     if (send) void this.sendVerification(email, token);
@@ -148,8 +166,8 @@ export class Auth {
     const email = emailFrom(input);
     if (!domainAllowed(email, this.config.domains) || !this.canSendVerification(email)) return;
     const token = createToken();
-    const now = new Date();
     const send = await this.database.client.$transaction(async tx => {
+      const now = await this.lockMailQuota(tx);
       const eligible = { email, OR: [{ setupHash: null }, { expiresAt: { lte: now } }] };
       if (!await tx.pendingRegistration.findFirst({ where: eligible, select: { email: true } })) return false;
       const allowed = await consumeAttempt(tx, hashAttempt(`resend:${email}`, this.config.sessionSecret), hour, 3, now);
@@ -158,7 +176,9 @@ export class Auth {
         where: eligible,
         data: { verificationHash: hashToken(token), setupHash: null, expiresAt: new Date(now.getTime() + hour) },
       });
-      return updated.count === 1;
+      if (updated.count !== 1) return false;
+      await tx.verificationMailReservation.create({ data: { createdAt: now } });
+      return true;
     });
     if (send) void this.sendVerification(email, token);
   }
@@ -181,7 +201,7 @@ export class Auth {
       const validPassword = isPasswordAllowed(password);
       const matches = await bcrypt.compare(validPassword ? password : "", account?.passwordHash ?? placeholderHash);
       if (!validPassword || !matches || !account?.verifiedAt || account.suspendedAt ||
-          !domainAllowed(email, this.config.domains)) return null;
+          (account.role !== "ADMINISTRATOR" && !domainAllowed(email, this.config.domains))) return null;
 
       const token = createToken();
       if (oldSession && isNonce(oldSession)) {
@@ -214,7 +234,8 @@ export class Auth {
     const session = await db.session.findFirst({ where, select: { account: { select: { email: true, role: true } } } });
     if (!session) throw new UnauthorizedException("Sesiunea nu mai este activă.");
     const updated = await db.session.updateMany({ where, data: { lastActivityAt: now } });
-    if (updated.count !== 1 || !domainAllowed(session.account.email, this.config.domains)) {
+    if (updated.count !== 1 ||
+        (session.account.role !== "ADMINISTRATOR" && !domainAllowed(session.account.email, this.config.domains))) {
       throw new UnauthorizedException("Sesiunea nu mai este activă.");
     }
     return session.account;

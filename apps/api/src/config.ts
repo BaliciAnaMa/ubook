@@ -43,6 +43,13 @@ export function loadConfig() {
   const sessionSecret = required("SESSION_SECRET");
   if (Buffer.byteLength(sessionSecret) < 32) throw new Error("SESSION_SECRET trebuie să aibă cel puțin 32 de octeți.");
 
+  const registrationMode = process.env.REGISTRATION_MODE ?? "pilot";
+  if (registrationMode !== "pilot" && registrationMode !== "institutional") {
+    throw new Error("REGISTRATION_MODE trebuie să fie pilot sau institutional.");
+  }
+  const requestedEmailLimit = integer("REGISTRATION_EMAIL_LIMIT", 240, 1, 240);
+  const otherBrevoSends = integer("BREVO_RESERVED_SENDS", 60, 0, 299);
+
   let pilotEmails: Set<string> | undefined;
   let mail: MailConfig | undefined;
   if (production) {
@@ -53,10 +60,14 @@ export function loadConfig() {
       const entries = process.env.REGISTRATION_PILOT_EMAILS?.trim() || "";
       pilotEmails = new Set(entries ? entries.split(",").map(value => normalizeEmail(value)) : []);
       if ([...pilotEmails].some(email => !domainAllowed(email, domains))) throw new Error();
+      if (registrationMode === "institutional") pilotEmails = undefined;
     } catch {
       throw new Error("REGISTRATION_PILOT_EMAILS trebuie să conțină adrese instituționale separate prin virgulă.");
     }
     const transport = required("MAIL_TRANSPORT");
+    if (registrationMode === "institutional" && transport !== "brevo") {
+      throw new Error("Înscrierea instituțională în producție necesită Brevo.");
+    }
     if (transport === "brevo") {
       mail = { type: "brevo", apiKey: required("BREVO_API_KEY"), from: normalizeEmail(required("MAIL_FROM")) };
     } else if (transport !== "disabled") {
@@ -82,6 +93,7 @@ export function loadConfig() {
     trustProxy: process.env.TRUST_PROXY === "1",
     ipLimit: integer("AUTH_IP_LIMIT", 40, 5, 1000),
     registrationIpLimit: integer("REGISTRATION_IP_LIMIT", 20, 1, 1000),
+    registrationEmailLimit: production ? Math.min(requestedEmailLimit, 300 - otherBrevoSends) : requestedEmailLimit,
     registrationAddressLimit: integer("REGISTRATION_ADDRESS_LIMIT", 3, 1, 100),
     mail,
     pilotEmails,

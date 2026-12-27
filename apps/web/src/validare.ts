@@ -1,8 +1,8 @@
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function emailError(value: string) {
+export function emailError(value: string, institutional = true) {
   const email = value.trim();
-  if (!email) return 'Introdu adresa instituțională.';
+  if (!email) return institutional ? 'Introdu adresa instituțională.' : 'Introdu adresa de e-mail.';
   if (!emailPattern.test(email)) return 'Introdu o adresă validă.';
 }
 

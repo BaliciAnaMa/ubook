@@ -128,6 +128,9 @@ test('Promovarea controlată revocă sesiunea Student și înregistrează autoru
   assert.equal((await send('auth/set-password', 'POST', { password })).status, 200);
   assert.equal((await send('auth/login', 'POST', { email: address, password })).status, 200);
 
+  assert.equal((await send('admin/dashboard')).status, 403);
+  assert.equal((await send('admin/jurnal')).status, 403);
+
   const actor = 'operator-test';
   const reason = 'Verificarea integrării Hello + Login';
   await promisify(execFile)(process.execPath, ['apps/api/dist/admin-cli.js', address, reason], {
@@ -139,6 +142,16 @@ test('Promovarea controlată revocă sesiunea Student și înregistrează autoru
   assert.equal(administrator.status, 200);
   assert.equal(administrator.value.role, 'ADMINISTRATOR');
   assert.equal((await send('admin/access')).status, 200);
+  const dashboard = await send('admin/dashboard');
+  assert.equal(dashboard.status, 200);
+  assert.ok(dashboard.value.utilizatori > 0);
+  assert.ok(dashboard.value.activitate.some(entry => entry.actiune === 'ACORDARE_ROL_ADMINISTRATOR'));
+  assert.ok(dashboard.value.activitate.every(entry => Object.keys(entry).sort().join(',') === 'actiune,data,id'));
+  const jurnal = await send('admin/jurnal?page=1&action=ACORDARE_ROL_ADMINISTRATOR');
+  assert.equal(jurnal.status, 200);
+  assert.ok(jurnal.value.total > 0);
+  assert.ok(jurnal.value.intrari.every(entry => entry.actiune === 'ACORDARE_ROL_ADMINISTRATOR'));
+  assert.equal((await send('admin/jurnal?page=-1')).status, 400);
 
   const { loadConfig } = await import('../apps/api/dist/config.js');
   const { createPrisma } = await import('../apps/api/dist/database.js');
@@ -324,3 +337,5 @@ test('Retenția elimină datele expirate și păstrează datele active și istor
     await db.$disconnect();
   }
 });
+
+import "./admin-cli.integration.mjs";
