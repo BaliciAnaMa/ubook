@@ -94,3 +94,17 @@ Proba manuală din `.github/workflows/cd.yml` este limitată la `main` și envir
 ## Reluare — aprobarea publicării
 
 Designul Student și Administrator a fost aprobat. Elementul „În pregătire” a fost eliminat din navigarea Student. Urmează CI, publicarea și activarea instituțională verificată. Catalogul începe după confirmarea lansării.
+
+## Reluare — PR #9 și verificarea EC2
+
+- Ramura `feat/fundatie-vizuala` este publicată. [PR #9](https://github.com/BaliciAnaMa/ubook/pull/9) conține candidatul aprobat și eliminarea meniului „În pregătire” în `3a8df1b`.
+- Înainte de merge, preflight-ul SSM din sesiunea administrativă a întors AccessDenied înainte de executarea comenzii. Free Plan era activ, credit 107,500129 USD. Așteaptă reautentificarea profilului `ubook-proiect`, reia preflight-ul și verifică CI. Merge-ul declanșează deploy. După CD verde, instalează Compose și CLI-ul actualizate și activează modul instituțional sub lock, cu revenire la configurația anterioară dacă API-ul nu este sănătos. Scriptul temporar pregătit este `/tmp/ubook-activate-institutional.sh`; verifică-l înainte de aplicare.
+- Nu s-a schimbat configurația live. Adminul dedicat se creează numai după instalarea scriptului, iar contul instituțional păstrează rolul. Etapa catalog începe după lansare verificată.
+
+- CI pentru PR #9 a trecut la push (52122350566) și pull_request (52122356067). Merge-ul este în așteptare până la verificarea accesului administrativ EC2.
+
+## Reluare — versiunea vizuală live și catalogul P64
+
+- PR #9 a fost integrat prin `1d85ae3`. CI [52122933321](https://github.com/BaliciAnaMa/ubook/actions/runs/52122933321) și CD [52123178957](https://github.com/BaliciAnaMa/ubook/actions/runs/52123178957) au trecut. API health este 200. Configurația persistentă folosește modul instituțional cu Brevo și plafon 240, cu pilotul păstrat pentru revenire.
+- CLI-ul root pentru administratorul dedicat este instalat. Utilizatoarea introduce datele direct în sesiunea interactivă EC2. Contul instituțional își păstrează rolul până la confirmarea noului cont.
+- Ramura `feat/discipline-catalog` conține [planul Graffino](docs/PLAN-CATALOG-P64.md). Urmează aprobarea modelului detaliat și a opțiunii pentru imagini. Datele academice curente rămân de verificat din planurile și fișele oficiale. Nu importa rândurile de arhivă în seed-ul curent.
