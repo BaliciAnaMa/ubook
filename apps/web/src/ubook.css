@@ -188,7 +188,3 @@ button:not(.primary):hover, .button:not(.primary):hover { background: var(--subt
   .student-dashboard { margin-block: var(--s4) var(--s6); }
   .account-nav { gap: var(--s1); }
 }
-
-.student-planned { padding-inline: var(--s2); color: var(--muted); }
-.student-planned summary { min-height: var(--control); padding-block: var(--s2); cursor: pointer; }
-.student-planned ul { margin: 0 0 var(--s3); padding-inline-start: var(--s5); }

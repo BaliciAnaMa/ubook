@@ -383,9 +383,6 @@ function Account({ session }: { session: Session | null | undefined }) {
       <a href="#bun-venit"><GraduationCap aria-hidden="true" size={18} /> Acasă</a>
       <a href="#materiale"><BookOpen aria-hidden="true" size={18} /> Materiale de studiu</a>
       <a href="#profil"><UserRound aria-hidden="true" size={18} /> Profil</a>
-      <details className="student-planned"><summary>În pregătire</summary>
-        <ul><li>Discipline</li><li>Lista de dorințe</li><li>Anunțurile mele</li><li>Rezervări</li><li>Schimburi</li><li>Mesaje</li><li>Notificări</li></ul>
-      </details>
     </nav>
 
     <section id="materiale" className="card stack account-next" aria-labelledby="titlu-materiale">
