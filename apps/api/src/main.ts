@@ -1,3 +1,4 @@
+import { PlatformSettings, PlatformSettingsController } from "./platform-settings.js";
 import "reflect-metadata";
 import { Catch, HttpException, Module, type ArgumentsHost, type ExceptionFilter } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
@@ -20,8 +21,8 @@ import { InvalidInput } from "./security.js";
 import { WishlistController, WishlistMatcher, WishlistService } from "./wishlist.js";
 
 @Module({
-  controllers: [ApiController, AcademicController, ListingsController, AdminListingsController, ListingImagesController, WishlistController, ReservationsController, MessagesController, ReportsController, RatingsController, ExchangesController],
-  providers: [Auth, Database, Retention, AcademicService, Listings, ImageWriteGuard, ListingImageStorage, WishlistService, WishlistMatcher, Reservations, Messages, Reports, Ratings, Exchanges, { provide: CONFIG, useFactory: loadConfig }],
+  controllers: [ApiController, AcademicController, ListingsController, AdminListingsController, ListingImagesController, WishlistController, ReservationsController, MessagesController, ReportsController, RatingsController, ExchangesController, PlatformSettingsController],
+  providers: [Auth, Database, Retention, AcademicService, Listings, ImageWriteGuard, ListingImageStorage, WishlistService, WishlistMatcher, Reservations, Messages, Reports, Ratings, Exchanges, PlatformSettings, { provide: CONFIG, useFactory: loadConfig }],
 })
 class AppModule {}
 

@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 
 const proxy = { '/api': 'http://127.0.0.1:3000' };
-const privatePaths = new Set(['/inregistrare', '/confirma-adresa', '/autentificare', '/cont', '/discipline', '/materiale', '/anunturile-mele', '/lista-de-dorinte', '/notificari', '/rezervari', '/mesaje', '/schimburi']);
+const privatePaths = new Set(['/inregistrare', '/confirma-adresa', '/autentificare', '/cont', '/profil', '/discipline', '/materiale', '/anunturile-mele', '/lista-de-dorinte', '/notificari', '/rezervari', '/mesaje', '/schimburi']);
 
 function localDelivery(): Plugin {
   return {

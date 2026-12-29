@@ -16,9 +16,9 @@ export const listingInclude = {
 type ListingRow = Prisma.ListingGetPayload<{ include: typeof listingInclude }>;
 
 export function listingView(row: ListingRow) {
-  const { id, title, author, edition, description, condition, kind, priceCents, status, entryId, entry, images, createdAt, updatedAt } = row;
+  const { id, title, author, edition, description, condition, kind, category, priceCents, status, entryId, entry, images, createdAt, updatedAt } = row;
   return {
-    id, title, author, edition, description, condition, kind, priceCents, status, entryId,
+    id, title, author, edition, description, condition, kind, category, priceCents, status, entryId,
     discipline: entry.discipline,
     reserved: row.reservations.some(item => item.expiresAt.getTime() > Date.now()) || row.exchangeLegs.some(({ proposal }) => proposal.status === "ACCEPTED" || proposal.expiresAt.getTime() > Date.now()),
     images: images.map(image => ({ ...image, url: "/api/images/" + image.id })),
@@ -77,7 +77,8 @@ export class Listings {
     const ownerId = audience === "mine" ? await accountId(db, viewer) : undefined;
     const where: Prisma.ListingWhereInput = {
       status: audience === "catalog" ? "ACTIVE" : filters.status,
-      ownerId, kind: filters.kind, condition: filters.condition,
+      ownerId, kind: filters.kind, condition: filters.condition, category: filters.category,
+      priceCents: filters.minPrice !== undefined || filters.maxPrice !== undefined ? { gte: filters.minPrice, lte: filters.maxPrice } : undefined,
       entryId: filters.entryId,
       entry: { active: audience === "catalog" ? true : undefined, year: filters.year, semester: filters.semester, plan: { programId: filters.programId, program: { code: filters.programCode } } },
     };

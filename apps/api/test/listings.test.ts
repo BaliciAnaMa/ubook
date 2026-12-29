@@ -29,3 +29,13 @@ test("Filtrele și intervalele de paginare sunt validate strict", () => {
     assert.throws(() => listingQuery(query, false));
   }
 });
+
+test("Categoria este validată, iar filtrul de preț folosește bani întregi", () => {
+  assert.equal(listingInput({ ...fixture, category: "BOOK" }).category, "BOOK");
+  assert.equal(listingInput(fixture).category, undefined);
+  assert.throws(() => listingInput({ ...fixture, category: "necunoscut" }));
+  assert.deepEqual([listingQuery({ minPrice: "0", maxPrice: "3500" }, false).minPrice,
+    listingQuery({ minPrice: "0", maxPrice: "3500" }, false).maxPrice], [0, 3500]);
+  assert.throws(() => listingQuery({ minPrice: "3500", maxPrice: "100" }, false));
+  assert.throws(() => listingQuery({ minPrice: "12.5" }, false));
+});

@@ -1,6 +1,7 @@
 import { InvalidInput } from "./security.js";
 
 const kinds = ["SALE", "EXCHANGE", "FREE"] as const;
+const categories = ["BOOK", "COURSE", "LAB", "OTHER"] as const;
 const conditions = ["NEW", "GOOD", "USED"] as const;
 const statuses = ["ACTIVE", "WITHDRAWN", "HIDDEN", "DELIVERED"] as const;
 const sorts = ["newest", "price-asc", "price-desc"] as const;
@@ -37,7 +38,8 @@ export function listingId(value: unknown): string {
 
 export function listingInput(body: unknown) {
   const values = object(body);
-  if (Object.keys(values).length !== listingFields.length || listingFields.some(key => !Object.hasOwn(values, key))) invalid();
+  if (listingFields.some(key => !Object.hasOwn(values, key)) ||
+    Object.keys(values).some(key => key !== "category" && !listingFields.some(field => field === key))) invalid();
   const kind = choice(values.kind, kinds);
   const priceCents = values.priceCents;
   if (kind === "SALE") {
@@ -53,6 +55,7 @@ export function listingInput(body: unknown) {
     author: text(values.author, 140, true),
     edition: text(values.edition, 100, true),
     description: text(values.description, 3000),
+    category: values.category === undefined ? undefined : choice(values.category, categories),
     condition: choice(values.condition, conditions),
     kind,
     priceCents: priceCents as number | null,
@@ -67,10 +70,23 @@ function integer(value: unknown, max: number): number | undefined {
   return Number(value);
 }
 
+function filterPrice(value: unknown) {
+  if (value === undefined) return undefined;
+  if (typeof value !== "string" || !/^\d{1,9}$/.test(value) || Number(value) > 100_000_000) {
+    invalid("Intervalul de preț este nevalid.");
+  }
+  return Number(value);
+}
+
 export function listingQuery(query: Record<string, unknown>, includeStatus: boolean) {
-  const { page, q, entryId, programId, programCode, year, semester, kind, condition, status, sort } = query;
+  const { page, q, entryId, programId, programCode, year, semester, kind, condition, status, sort, category } = query;
+  const minPrice = filterPrice(query.minPrice);
+  const maxPrice = filterPrice(query.maxPrice);
+  if (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice) invalid("Prețul minim trebuie să fie cel mult egal cu cel maxim.");
   if (!includeStatus && status !== undefined) invalid("Filtrul de stare nu este disponibil în catalog.");
   return {
+    minPrice, maxPrice,
+    category: category === undefined ? undefined : choice(category, categories),
     page: integer(page, 10_000) ?? 1,
     q: q === undefined ? undefined : text(q, 120, true),
     entryId: entryId === undefined ? undefined : listingId(entryId),

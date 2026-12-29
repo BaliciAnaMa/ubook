@@ -63,6 +63,7 @@ test('Studentul se înscrie, confirmă adresa, se autentifică și se deconectea
     await fill();
     await page.getByRole('button', { name: 'Autentifică-te', exact: true }).click();
     await page.waitForURL(/\/cont$/);
+    await page.goto(url + '/profil');
     await page.getByText(email, { exact: true }).waitFor();
     await page.reload();
     await page.getByText('Student', { exact: true }).waitFor();
@@ -118,4 +119,29 @@ test('Zona Administrator este separată după rol și primește date numai de la
   } finally {
     await browser.close();
   }
+});
+
+test('Schimbarea contului în altă filă actualizează rolul și navigarea tabului Student', async () => {
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext();
+    let role = 'STUDENT';
+    await context.route('**/api/auth/session', route => route.fulfill({ json: { email: 'proba@exemplu.test', role } }));
+    await context.route('**/api/auth/csrf', route => route.fulfill({ json: { token: 'sintetic' } }));
+    await context.route('**/api/auth/login', route => {
+      role = 'ADMINISTRATOR';
+      return route.fulfill({ json: { email: 'proba@exemplu.test', role } });
+    });
+    const student = await context.newPage();
+    await student.goto(url + '/anunturile-mele');
+    await student.getByRole('heading', { name: 'Anunțurile mele', exact: true }).waitFor();
+    const administrator = await context.newPage();
+    await administrator.route('**/api/auth/session', route => route.fulfill({ status: 401, json: {} }));
+    await administrator.goto(url + '/autentificare');
+    await administrator.getByLabel('Adresă de e-mail', { exact: true }).fill('proba@exemplu.test');
+    await administrator.getByLabel('Parolă', { exact: true }).fill('O parolă lungă pentru test');
+    await administrator.getByRole('button', { name: 'Autentifică-te', exact: true }).click();
+    await administrator.waitForURL('**/administrare');
+    await student.waitForURL('**/administrare');
+  } finally { await browser.close(); }
 });

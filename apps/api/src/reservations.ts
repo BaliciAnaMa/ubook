@@ -7,7 +7,8 @@ import type { Prisma } from "./generated/prisma/client.js";
 import { listingCsrf, listingSessionCookie } from "./listings-controller.js";
 import { listingId } from "./listings-input.js";
 import type { ListingViewer } from "./listings.js";
-import { reservationDurationMs, reservationStatus } from "./reservation-rules.js";
+import { reservationStatus } from "./reservation-rules.js";
+import { hourMs, readPlatformSettings } from "./platform-settings.js";
 import { exchangeHold } from "./exchange-cycles.js";
 import { InvalidInput } from "./security.js";
 
@@ -50,8 +51,6 @@ async function lockListing(tx: Prisma.TransactionClient, id: string) {
 
 @Injectable()
 export class Reservations {
-  private readonly duration = reservationDurationMs(process.env.RESERVATION_HOURS);
-
   constructor(@Inject(Database) private readonly database: Database) {}
 
   async list(viewer: ListingViewer) {
@@ -82,8 +81,9 @@ export class Reservations {
         if (active.borrowerId === accountId) return display(active, accountId);
         throw new ConflictException("Materialul are deja o rezervare activă.");
       }
+      const { reservationHours } = await readPlatformSettings(tx);
       return display(await tx.reservation.create({ data: {
-        listingId: id, borrowerId: accountId, expiresAt: new Date(now.getTime() + this.duration),
+        listingId: id, borrowerId: accountId, expiresAt: new Date(now.getTime() + reservationHours * hourMs),
       }, include }), accountId);
     }, { isolationLevel: "ReadCommitted" });
   }

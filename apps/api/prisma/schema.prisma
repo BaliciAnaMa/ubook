@@ -212,6 +212,13 @@ enum ListingStatus {
   DELIVERED
 }
 
+enum MaterialCategory {
+  BOOK
+  COURSE
+  LAB
+  OTHER
+}
+
 model Listing {
   id          String           @id @default(uuid()) @db.Char(36)
   ownerId     String           @db.Char(36)
@@ -220,6 +227,7 @@ model Listing {
   author      String           @db.VarChar(140)
   edition     String           @db.VarChar(100)
   description String           @db.Text
+  category    MaterialCategory @default(OTHER)
   condition   ListingCondition
   kind        ListingKind
   priceCents  Int?
@@ -417,4 +425,11 @@ model ExchangeLeg {
   @@unique([proposalId, position])
   @@index([ownerId])
   @@index([listingId])
+}
+
+model PlatformConfiguration {
+  id                        Int @id
+  reservationHours          Int
+  exchangeConfirmationHours Int
+  exchangeMaxLength         Int
 }

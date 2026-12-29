@@ -1,3 +1,4 @@
+import { AdminSettings } from './admin-settings';
 import { AdminReports } from './reports';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useMatch } from 'react-router-dom';
@@ -20,6 +21,14 @@ const sections = [
 ];
 
 const actions = new Map([
+  ['ACTUALIZARE_CONFIGURARI', 'Actualizare configurări'],
+  ['IMPORT_PROGRAMA', 'Import programă'],
+  ['ACTIVARE_DISCIPLINA', 'Activare disciplină'],
+  ['DEZACTIVARE_DISCIPLINA', 'Dezactivare disciplină'],
+  ['ASCUNDERE_ANUNT', 'Ascundere anunț'],
+  ['RESTABILIRE_ANUNT', 'Restabilire anunț'],
+  ['SOLUTIONARE_RAPORT', 'Soluționare raportare'],
+  ['RESPINGERE_RAPORT', 'Respingere raportare'],
   ['ACORDARE_ROL_ADMINISTRATOR', 'Acordare rol Administrator'],
   ['CREARE_ADMINISTRATOR', 'Creare cont Administrator'],
   ['RECUPERARE_ADMINISTRATOR', 'Recuperare acces Administrator'],
@@ -178,7 +187,7 @@ export function AdminPanel({ session }: { session: Session }) {
       {profile ? <section className="card admin-card account-profile stack" aria-label="Datele contului administrativ">
         <dl><div><dt>Adresă de e-mail</dt><dd>{session.email}</dd></div><div><dt>Rol</dt><dd>Administrator</dd></div></dl>
       </section> : section?.slug === '' ? <AdminOverview /> : section?.slug === 'jurnal' ? <AdminAuditPage /> :
-        section?.slug === 'raportari' ? <AdminReports /> : section?.slug === 'discipline' ? <DisciplineList admin /> : section?.slug === 'anunturi' ? <ListingList view="admin" /> :
+        section?.slug === 'configurari' ? <AdminSettings /> : section?.slug === 'raportari' ? <AdminReports /> : section?.slug === 'discipline' ? <DisciplineList admin /> : section?.slug === 'anunturi' ? <ListingList view="admin" /> :
         <p className="card muted">{section ? 'Această secțiune nu este încă disponibilă.' : 'Secțiunea administrativă nu există.'}</p>}
     </main>
   </div>;

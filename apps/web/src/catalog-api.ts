@@ -1,4 +1,5 @@
 export type Offer = 'SALE' | 'EXCHANGE' | 'FREE';
+export type Category = 'BOOK' | 'COURSE' | 'LAB' | 'OTHER';
 export type Condition = 'NEW' | 'GOOD' | 'USED';
 export type ListingStatus = 'ACTIVE' | 'WITHDRAWN' | 'HIDDEN' | 'DELIVERED';
 
@@ -13,12 +14,13 @@ export type Listing = {
   description: string;
   kind: Offer;
   condition: Condition;
+  category: Category;
   priceCents: number | null;
   status: ListingStatus;
   discipline: { id: string; name: string };
   images: { id: string; url: string; width: number; height: number }[];
 };
-export type ListingInput = Pick<Listing, 'entryId' | 'title' | 'author' | 'edition' | 'description' | 'kind' | 'condition' | 'priceCents'>;
+export type ListingInput = Pick<Listing, 'entryId' | 'title' | 'author' | 'edition' | 'description' | 'kind' | 'condition' | 'category' | 'priceCents'>;
 export type Discipline = {
   id: string;
   name: string;
@@ -66,4 +68,19 @@ export function listingPrice(kind: string, value: string) {
   if (cents > 100_000_000) throw new Error('Prețul maxim este 1.000.000 lei.');
   if (cents <= 0) throw new Error('Prețul de vânzare trebuie să fie mai mare decât zero.');
   return cents;
+}
+
+export function priceFilter(value: string) {
+  if (!value) return '';
+  if (!/^\d{1,7}(?:[,.]\d{1,2})?$/.test(value)) throw new Error('Introdu o sumă în lei, cu cel mult două zecimale.');
+  const [lei, bani = ''] = value.split(/[,.]/);
+  const cents = Number(lei) * 100 + Number(bani.padEnd(2, '0'));
+  if (cents > 100_000_000) throw new Error('Prețul maxim este 1.000.000 lei.');
+  return String(cents);
+}
+
+export function catalogReturn(state: unknown, fallback: string) {
+  const path = (state as { returnTo?: unknown } | null)?.returnTo;
+  if (typeof path !== 'string' || !/^\/(?:materiale|anunturile-mele|discipline(?:\/[0-9a-f-]{36})?|cont|administrare\/(?:anunturi|discipline))(?:\?[^#]*)?$/i.test(path)) return fallback;
+  return path;
 }

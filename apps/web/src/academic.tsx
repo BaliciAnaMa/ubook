@@ -1,8 +1,9 @@
 import { WishEditor } from './wishlist';
+import { academicEntry } from './academic-entry';
 import { useState, type FormEvent } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { catalogRequest } from './api';
-import { catalogPath, type Discipline, type DisciplineDetail, type DisciplinePage } from './catalog-api';
+import { catalogPath, catalogReturn, type Discipline, type DisciplineDetail, type DisciplinePage } from './catalog-api';
 import { CatalogState, errorMessage, formatPrice, ListingCard, Pagination, useCatalog } from './catalog-ui';
 
 function academicLabel(item: Discipline) {
@@ -50,17 +51,83 @@ function AcademicImport({ onImport }: { onImport: () => void }) {
       setError(issue instanceof SyntaxError ? 'Fișierul nu conține JSON valid.' : errorMessage(issue));
     }
   }
+  async function inspectManual(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setEntries(undefined);
+    setResult(undefined);
+    setError('');
+    try {
+      const contents = [academicEntry(new FormData(event.currentTarget))];
+      setEntries(contents);
+      await send(true, contents);
+    } catch (issue) {
+      setError(errorMessage(issue));
+    }
+  }
+  function resetPreview() {
+    setEntries(undefined);
+    setResult(undefined);
+    setError('');
+  }
   return <section className="card stack">
-    <h2>Import din surse oficiale</h2>
-    <form className="stack" onSubmit={inspect}>
-      <label className="field">Poziții din plan, fișier JSON<input type="file" name="import" accept=".json,application/json" required /></label>
+    <h2>Date academice din surse oficiale</h2>
+    <form className="stack" onSubmit={inspect} onChange={resetPreview}>
+      <label className="field">Poziții din plan, fișier JSON<input type="file" name="import" accept=".json,application/json" disabled={busy} required /></label>
       <div><button type="submit" disabled={busy}>Verifică importul</button></div>
     </form>
+    <details>
+      <summary>Introdu manual o disciplină</summary>
+      <form onSubmit={inspectManual} onChange={resetPreview}>
+        <fieldset className="stack" disabled={busy}>
+          <p>Transcrie datele din documentul oficial ULBS. Pentru corectarea unei poziții existente, folosește o versiune distinctă a planului.</p>
+          <div className="field-row">
+            <label className="field">Facultate<input name="faculty" required maxLength={160} /></label>
+            <label className="field">Program<input name="program" required maxLength={160} /></label>
+          </div>
+          <div className="field-row">
+            <label className="field">Codul programului<input name="programCode" required maxLength={24} /></label>
+            <label className="field">Forma de învățământ<input name="studyForm" required maxLength={16} placeholder="De exemplu, IF" /></label>
+            <label className="field">Durata studiilor, în ani<input name="duration" type="number" required min={1} max={12} /></label>
+          </div>
+          <div className="field-row">
+            <label className="field">Anul admiterii promoției<input name="cohort" type="number" required min={1990} max={2100} /></label>
+            <label className="field">Versiunea planului<input name="version" required maxLength={48} /></label>
+          </div>
+          <div className="field-row">
+            <label className="field">Denumirea disciplinei<input name="name" required maxLength={180} /></label>
+            <label className="field">Identificatorul stabil al disciplinei<input name="disciplineKey" required maxLength={120} /></label>
+            <label className="field">Codul din plan<input name="code" required maxLength={80} /></label>
+          </div>
+          <div className="field-row">
+            <label className="field">Anul de studiu<input name="year" type="number" required min={1} max={12} /></label>
+            <label className="field">Semestrul<select name="semester"><option value="1">Semestrul 1</option><option value="2">Semestrul 2</option></select></label>
+            <label className="field">Credite (opțional)<input name="credits" type="number" min={0} max={60} /></label>
+          </div>
+          <div className="field-row">
+            <label className="field">Adresa documentului oficial ULBS<input name="source" type="url" maxLength={600} required /></label>
+            <label className="field">Data consultării<input name="consultedAt" type="date" required /></label>
+          </div>
+          <fieldset className="stack">
+            <legend>Referință bibliografică (opțional)</legend>
+            <div className="field-row">
+              <label className="field">Titlul lucrării<input name="referenceTitle" maxLength={255} /></label>
+              <label className="field">Autor<input name="referenceAuthor" maxLength={200} /></label>
+            </div>
+            <div className="field-row">
+              <label className="field">Ediție<input name="referenceEdition" maxLength={100} /></label>
+              <label className="field">Anul publicației<input name="referenceYear" type="number" min={1000} max={2100} /></label>
+            </div>
+            <label className="field">Adresa sursei oficiale ULBS pentru referință<input name="referenceSource" type="url" maxLength={600} /></label>
+          </fieldset>
+          <div><button type="submit">Verifică disciplina</button></div>
+        </fieldset>
+      </form>
+    </details>
     {error && <p className="notice error" role="alert">{error}</p>}
     {result && <>
       <p role="status">{result.preview ? 'Previzualizare' : 'Import aplicat'} · {result.created} poziții noi, {result.unchanged} identice, {result.conflicts.length} conflicte.</p>
       {result.conflicts.length > 0 && <ul>{result.conflicts.map((conflict, index) => <li key={index}>{conflict}</li>)}</ul>}
-      {result.preview && !result.conflicts.length && entries && <div><button className="primary" disabled={busy} type="button" onClick={() => void send(false, entries)}>Aplică importul verificat</button></div>}
+      {result.preview && !result.conflicts.length && entries && <div><button className="primary" disabled={busy} type="button" onClick={() => void send(false, entries)}>Salvează datele verificate</button></div>}
     </>}
   </section>;
 }
@@ -97,6 +164,7 @@ function ManageDiscipline({ item, onChange }: { item: Discipline; onChange: () =
 }
 
 export function DisciplineList({ admin = false }: { admin?: boolean }) {
+  const { pathname, search } = useLocation();
   const [query, setQuery] = useSearchParams();
   const [version, setVersion] = useState(0);
   const q = query.get('q') ?? '';
@@ -130,25 +198,37 @@ export function DisciplineList({ admin = false }: { admin?: boolean }) {
       <button className="primary" type="submit">Caută</button>
     </form>
     {result?.data ? <>
-      {result.data.items.length ? <div className="listing-grid">
-        {result.data.items.map(item => <article key={item.id} className="card stack">
-          <h2>{item.active ? <Link to={'/discipline/' + item.id}>{item.name}</Link> : item.name}</h2>
-          <p>{academicLabel(item)}</p>
-          <p className="muted">{item.code}{!item.active && ' · Inactivă'}</p>
-          {admin && <ManageDiscipline item={item} onChange={update} />}
-        </article>)}
-      </div> : <p className="card muted">Nu există discipline verificate pentru filtrele selectate.</p>}
+      {result.data.items.length ? (
+        admin ? <div className="card admin-table-scroll" role="region" aria-label="Tabelul disciplinelor" tabIndex={0}>
+          <table className="admin-table">
+            <thead><tr><th scope="col">Disciplină</th><th scope="col">Plan</th><th scope="col">Stare</th><th scope="col">Acțiuni</th></tr></thead>
+            <tbody>{result.data.items.map(item => <tr key={item.id}>
+              <th scope="row">{item.active ? <Link to={'/discipline/' + item.id} state={{ returnTo: pathname + search }}>{item.name}</Link> : item.name}<div className="muted">{item.code}</div></th>
+              <td>{academicLabel(item)}<div><a href={item.source}>Document oficial</a></div></td>
+              <td>{item.active ? 'Activă' : 'Inactivă'}</td>
+              <td><ManageDiscipline item={item} onChange={update} /></td>
+            </tr>)}</tbody>
+          </table>
+        </div> : <div className="listing-grid">
+          {result.data.items.map(item => <article key={item.id} className="card stack">
+            <h2><Link to={'/discipline/' + item.id} state={{ returnTo: pathname + search }}>{item.name}</Link></h2>
+            <p>{academicLabel(item)}</p>
+            <p className="muted">{item.code}</p>
+          </article>)}
+        </div>
+      ) : <p className="card muted">Nu există discipline verificate pentru filtrele selectate.</p>}
       <Pagination result={result.data} change={next => setQuery({ q, program, faculty, year, semester, page: String(next) })} />
     </> : <CatalogState result={result} />}
   </div>;
 }
 
 export function DisciplinePageView({ canSaveWish = false }: { canSaveWish?: boolean }) {
+  const { state } = useLocation();
   const { id } = useParams();
   const result = useCatalog<DisciplineDetail>('disciplines/' + encodeURIComponent(id ?? ''));
   const item = result?.data;
   return <main className="wrapper stack" id="continut" tabIndex={-1}>
-    <Link to="/discipline">Înapoi la discipline</Link>
+    <Link to={catalogReturn(state, "/discipline")}>Înapoi la discipline</Link>
     {item ? <>
       <section className="editorial stack">
         <h1>{item.name}</h1><p>{academicLabel(item)}</p>

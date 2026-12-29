@@ -10,8 +10,8 @@
   "scripts": {
     "build": "npm run build --workspaces",
     "lint": "npm run lint --workspaces",
-    "test": "npm run test --workspaces && node --test --experimental-test-isolation=none deploy/production/configuratie.test.mjs && PYTHONDONTWRITEBYTECODE=1 python3 tests/deploy/politica.test.py",
-    "test:integration": "node --test --test-concurrency=1 tests/auth.integration.mjs tests/inscriere.integration.mjs tests/academic.integration.mjs tests/listings.integration.mjs tests/wishlist.integration.mjs tests/reservations.integration.mjs tests/ratings.integration.mjs tests/messages.integration.mjs tests/reports.integration.mjs tests/exchanges.integration.mjs",
+    "test": "npm run test --workspaces && node --test --experimental-test-isolation=none deploy/production/configuratie.test.mjs && PYTHONDONTWRITEBYTECODE=1 python3 tests/deploy/politica.test.py && node --test tests/seed-local.test.mjs",
+    "test:integration": "node --test --test-concurrency=1 tests/auth.integration.mjs tests/inscriere.integration.mjs tests/academic.integration.mjs tests/listings.integration.mjs tests/wishlist.integration.mjs tests/reservations.integration.mjs tests/ratings.integration.mjs tests/messages.integration.mjs tests/reports.integration.mjs tests/exchanges.integration.mjs tests/platform-settings.integration.mjs",
     "dev:api": "npm run dev -w @ubook/api",
     "dev:web": "npm run dev -w @ubook/web",
     "db:migrate": "npm run db:migrate -w @ubook/api",

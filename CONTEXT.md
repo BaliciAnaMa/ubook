@@ -126,3 +126,11 @@ Designul Student și Administrator a fost aprobat. Elementul „În pregătire�
 - Înainte de PR și publicare: verifică fluxurile în browser cu rolurile Student și Administrator, completează sursele 2026–2027 și bibliografiile verificabile, apoi validează montarea EBS, copia criptată pereche și restaurarea MySQL plus imagini. Nu publica datele sintetice sau disciplina de arhivă ca date academice curente. Producția păstrează versiunea din PR #9.
 
 - Previzualizare locală: `http://localhost:4186`. Proba HTTP a confirmat autentificarea, autorizarea și deconectarea conturilor sintetice Student și Administrator, sănătatea MySQL și răspunsurile `noindex` ale rutelor noi. Proba Chromium finală a fost blocată de biblioteca de sistem `libnspr4.so`. Verificarea vizuală a întregului candidat rămâne de făcut în browser.
+
+## Reluare — remedierea sesiunii și candidatul verificat în browser
+
+- Pe `feat/discipline-catalog`, interfața Student sincronizează sesiunea după schimbarea contului într-o filă a aceluiași browser și revalidează rolul prin API. Testul Chromium reproduce scenariul. Cererile Student păstrează autorizarea NestJS.
+- Navigare Student laterală adaptabilă, profil separat, dashboard cu date API, catalog cu disciplină, an, categorie și interval de preț, revenire la filtre, fotografii selectate și previzualizate în formular. Panoul Administrator are tabele, import manual cu sursă și setări persistente auditate.
+- Seed sintetic rulat de două ori numai pe MySQL local: 6 conturi, 15 anunțuri, 13 imagini la prima rulare și zero imagini suplimentare la a doua. [Instrucțiuni](README.md#set-local-pentru-demonstrație).
+- Aplicația locală este la `http://localhost:4186`. Probele au verificat în Chromium publicarea cu fotografie, filtrele, mesajul către titular, sesizarea soluționată de Administrator, rezervarea, predarea bilaterală și evaluarea între două conturi Student. TypeScript, lint, build, testele unitare/de configurare, 27 teste MySQL/HTTP, 5 teste Chromium și validatorul au trecut.
+- Punct de reluare pentru lansare: [auditul P64](docs/AUDIT-P64.md). Obține lotul academic 2026–2027, verifică restaurarea perechii MySQL–imagini și clarifică Q-019/Q-020 înainte de publicare. Versiunea live corespunde PR #9. GitHub CI/CD pentru candidat așteaptă PR și aprobare.

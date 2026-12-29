@@ -23,10 +23,16 @@ test('MySQL păstrează contextul academic, blochează conflictele și împiedic
   };
   const email = id + '@exemplu.test';
   try {
-    const preview = await importCurriculum(db, { entries: [entry], preview: true });
+    const owner = await db.account.create({ data: {
+      email, role: 'ADMINISTRATOR', passwordHash: 'indisponibil pentru autentificare', verifiedAt: new Date(),
+    } });
+    const academicAudit = { accountId: owner.id, action: 'IMPORT_PROGRAMA' };
+    const preview = await importCurriculum(db, { entries: [entry], preview: true }, { email });
     assert.equal(preview.created, 1);
     assert.equal(await db.academicFaculty.count({ where: { name: entry.faculty } }), 0);
-    const repeated = await Promise.all([1, 2].map(() => importCurriculum(db, { entries: [entry], preview: false })));
+    assert.equal(await db.administrativeAction.count({ where: academicAudit }), 0);
+    const repeated = await Promise.all([1, 2].map(() => importCurriculum(db, { entries: [entry], preview: false }, { email })));
+    assert.equal(await db.administrativeAction.count({ where: academicAudit }), 1);
     assert.equal(repeated.reduce((count, result) => count + result.created, 0), 1);
     assert.equal(repeated.reduce((count, result) => count + result.unchanged, 0), 1);
     const listing = await academic.list({ faculty: entry.faculty, program: 'TEST', year: '4', semester: '1', q: 'TEST.001' });
@@ -37,7 +43,6 @@ test('MySQL păstrează contextul academic, blochează conflictele și împiedic
     const empty = await academic.detail(inserted.id);
     assert.equal(empty.averagePriceCents, null);
     assert.equal(empty.bibliography.length, 1);
-    const owner = await db.account.create({ data: { email, passwordHash: 'indisponibil pentru autentificare', verifiedAt: new Date() } });
     const common = {
       entryId: inserted.id, ownerId: owner.id, title: 'Material sintetic', author: 'Exemplu',
       edition: '1', description: 'Material sintetic pentru verificarea mediei', condition: 'GOOD',

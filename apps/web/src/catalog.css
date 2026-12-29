@@ -26,3 +26,29 @@
 .account-recent { grid-column: 1 / -1; }
 
 .catalog-search-action { align-self: end; }
+
+#root { display: flex; flex-direction: column; min-height: 100vh; }
+#root > footer { margin-block-start: auto; }
+.student-content { min-width: 0; }
+.student-content > main.wrapper { width: 100%; margin-inline: 0; }
+.student-dashboard-page .account-welcome { padding: var(--s4); }
+.student-dashboard-page .account-welcome .stack { gap: var(--s2); }
+.student-dashboard-page .campus-art { max-height: 8rem; }
+.student-search { display: flex; gap: var(--s3); align-items: end; flex-wrap: wrap; }
+.student-search .field { flex: 1 1 14rem; }
+.student-summary { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 11.5rem),1fr)); gap: var(--s3); }
+.student-summary h2 { font-size: 1.15rem; }
+.student-summary ul { margin-block: 0; padding-inline-start: 1.125rem; }
+.student-layout .admin-sidebar { position: sticky; top: var(--s3); }
+.field-icon.password input::-ms-reveal { display: none; }
+@media (max-width: 55rem) {
+  .student-layout .admin-sidebar { position: static; }
+  .student-dashboard-page .account-welcome { grid-template-columns: 1fr; }
+  .student-dashboard-page .campus-art { display: none; }
+}
+.listing-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.25rem), 1fr)); gap: var(--s3); }
+.listing-card .listing-description { padding: var(--s3); }
+.listing-cover { aspect-ratio: 16 / 10; overflow: hidden; }
+.listing-cover img { max-height: 10rem; }
+.listing-price { color: var(--action); font-size: 1.15rem; }
+.photo-previews { display: flex; flex-wrap: wrap; gap: var(--s3); padding: 0; list-style: none; }

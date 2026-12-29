@@ -9,6 +9,7 @@ import type { Prisma } from "./generated/prisma/client.js";
 import { listingCsrf, listingSessionCookie } from "./listings-controller.js";
 import { listingId } from "./listings-input.js";
 import type { ListingViewer } from "./listings.js";
+import { hourMs, readPlatformSettings } from "./platform-settings.js";
 
 const include = {
   legs: { orderBy: { position: "asc" }, include: { listing: { select: { id: true, title: true } } } },
@@ -43,13 +44,7 @@ function output(row: Proposal, ownerId: string) {
 export class Exchanges implements OnApplicationBootstrap, OnModuleDestroy {
   private timer: ReturnType<typeof setInterval> | undefined;
   private running: Promise<void> | undefined;
-  private readonly maxLength = process.env.EXCHANGE_MAX_LENGTH === "2" ? 2 : 3;
-  private readonly duration = Number(process.env.EXCHANGE_CONFIRMATION_HOURS ?? 24);
-
-  constructor(@Inject(Database) private readonly database: Database) {
-    if (!Number.isSafeInteger(this.duration) || this.duration < 1 || this.duration > 720) throw new Error("Durata confirmării schimbului trebuie să fie între 1 și 720 de ore.");
-    if (!["2", "3"].includes(process.env.EXCHANGE_MAX_LENGTH ?? "3")) throw new Error("Lungimea maximă a schimbului trebuie să fie 2 sau 3.");
-  }
+  constructor(@Inject(Database) private readonly database: Database) {}
 
   onApplicationBootstrap() {
     this.timer = setInterval(() => {
@@ -85,7 +80,8 @@ export class Exchanges implements OnApplicationBootstrap, OnModuleDestroy {
       ORDER BY l.id, w.ownerId
       LIMIT 2500
     `;
-    for (const cycle of findExchangeCycles(edges, this.maxLength, 100)) {
+    const { exchangeMaxLength } = await readPlatformSettings(db);
+    for (const cycle of findExchangeCycles(edges, exchangeMaxLength, 100)) {
       await this.propose(cycle);
     }
   }
@@ -105,8 +101,10 @@ export class Exchanges implements OnApplicationBootstrap, OnModuleDestroy {
         exchangeLegs: { none: exchangeHold(now) },
       }, select: { id: true, ownerId: true } });
       if (rows.length !== ids.length || cycle.some(edge => !rows.some(row => row.id === edge.listingId && row.ownerId === edge.from))) return;
+      const { exchangeMaxLength, exchangeConfirmationHours } = await readPlatformSettings(tx);
+      if (cycle.length > exchangeMaxLength) return;
       await tx.exchangeProposal.create({ data: {
-        signature: hash, expiresAt: new Date(now.getTime() + this.duration * 3_600_000),
+        signature: hash, expiresAt: new Date(now.getTime() + exchangeConfirmationHours * hourMs),
         legs: { createMany: { data: cycle.map((edge, position) => ({ ownerId: edge.from, listingId: edge.listingId, position })) } },
       } });
     }, { isolationLevel: "ReadCommitted" });

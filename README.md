@@ -39,3 +39,9 @@ După build, `npm run preview -w @ubook/web` servește build-ul local pe portul 
 - În producție, înscrierea instituțională folosește domeniul `ulbsibiu.ro` și Brevo. Livrarea reală a fost confirmată în pilot. Stadiul fluxului CD și condițiile de lansare sunt în [ghidul de publicare](docs/DEPLOY.md).
 - Catalogul, anunțurile, imaginile, lista de dorințe, rezervările, predarea, conversațiile, raportările, evaluările și schimburile circulare sunt integrate în candidatul local. [Registrul de cerințe](docs/REQUIREMENTS.md) urmărește verificările și limitele fiecărui modul.
 - `RESERVATION_HOURS` are implicit 168, `EXCHANGE_CONFIRMATION_HOURS` are implicit 24, iar `EXCHANGE_MAX_LENGTH` acceptă 2 sau 3. Fișierele media se stochează în `LISTING_IMAGE_DIR`, în limita `LISTING_IMAGE_QUOTA_BYTES`. Facultatea și programa se configurează prin date academice versionate, conform [inventarului surselor](CURRICULUM.md).
+
+### Set local pentru demonstrație
+
+După build și migrare, încarcă `.env` într-un terminal local. Menține `APP_ORIGIN` pe localhost, `INSTITUTIONAL_DOMAINS=exemplu.test` și Mailpit. Introdu o parolă de test prin `read -rs UBOOK_SEED_PASSWORD`, export-o pentru procesul următor, apoi rulează `NODE_ENV=development node apps/api/scripts/seed-local.mjs` și `unset UBOOK_SEED_PASSWORD`.
+
+Seed-ul creează cinci studenți și un administrator, plus 15 anunțuri cu date de demonstrație și fluxurile asociate. Îl poți rula din nou fără duplicarea datelor. Referința academică este o poziție ULBS din arhiva ISM 2023–2024. Datele demonstrative și imaginile generate pentru ele sunt exclusiv locale. Configurările de la `/administrare/configurari` se salvează în MySQL și au prioritate asupra valorilor de pornire din mediu pentru operațiunile noi.

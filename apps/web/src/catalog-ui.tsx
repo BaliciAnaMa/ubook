@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { BookOpen } from 'lucide-react';
 import { ApiError, catalogRequest } from './api';
 import type { Listing, PageResult } from './catalog-api';
 import './catalog.css';
 
 export const offerNames = { SALE: 'Vânzare', EXCHANGE: 'Schimb', FREE: 'Gratuit' } as const;
+export const categoryNames = { BOOK: 'Carte', COURSE: 'Suport de curs', LAB: 'Material de laborator', OTHER: 'Alt material' } as const;
 export const conditionNames = { NEW: 'Nou', GOOD: 'Stare bună', USED: 'Folosit' } as const;
 export const statusNames = { ACTIVE: 'Disponibil', WITHDRAWN: 'Retras', HIDDEN: 'Ascuns', DELIVERED: 'Predat' } as const;
 const currency = new Intl.NumberFormat('ro-RO', { style: 'currency', currency: 'RON' });
@@ -15,7 +16,7 @@ export function formatPrice(cents: number) {
 }
 
 export function errorMessage(error: unknown) {
-  if (error instanceof ApiError && error.status === 403) return 'Nu ai permisiunea pentru această operațiune.';
+  if (error instanceof ApiError && error.status === 401) return 'Sesiunea a expirat. Autentifică-te din nou.';
   if (error instanceof ApiError && error.status === 404) return 'Resursa nu mai este disponibilă.';
   if (error instanceof TypeError) return 'Conexiunea cu serverul a eșuat. Încearcă din nou.';
   return error instanceof Error ? error.message : 'Solicitarea nu a putut fi finalizată.';
@@ -50,16 +51,18 @@ export function Pagination({ result, change }: { result: PageResult<unknown>; ch
 }
 
 export function ListingCard({ item }: { item: Listing }) {
+  const { pathname, search } = useLocation();
+  const state = { returnTo: pathname + search };
   return <article className="card listing-card stack">
-    <Link to={'/materiale/' + item.id} className="listing-cover" aria-label={'Detalii pentru ' + item.title}>
+    <Link to={'/materiale/' + item.id} state={state} className="listing-cover" aria-label={'Detalii pentru ' + item.title}>
       {item.images?.[0] ? <img src={item.images[0].url} alt="" loading="lazy" /> : <BookOpen aria-hidden="true" />}
     </Link>
     <div className="stack listing-description">
       <div className="actions"><span className={'offer-tag ' + item.kind.toLowerCase()}>{offerNames[item.kind]}</span><span className="muted">{item.reserved ? "Rezervat" : statusNames[item.status]}</span></div>
-      <h3><Link to={'/materiale/' + item.id}>{item.title}</Link></h3>
+      <h3><Link to={'/materiale/' + item.id} state={state}>{item.title}</Link></h3>
       {item.author && <p>{item.author}{item.edition ? ' · ' + item.edition : ''}</p>}
       <p className="muted">{item.discipline.name} · {conditionNames[item.condition]}</p>
-      {item.priceCents !== null && <strong>{formatPrice(item.priceCents)}</strong>}
+      {item.priceCents !== null && <strong className="listing-price">{formatPrice(item.priceCents)}</strong>}
     </div>
   </article>;
 }

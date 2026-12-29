@@ -14,6 +14,7 @@
 - C-007 · Raportarea și soluționarea auditată · provided
 - C-008 · Evaluarea după predarea bilaterală · provided
 - C-009 · Propunerile de schimb circular · provided
+- C-010 · Configurările platformei P64 · provided
 
 ---
 
@@ -81,6 +82,13 @@
 - **Consumers:** `apps/web/src/exchanges.tsx` și integrarea pentru schimburi.
 - **Interface:** [Schimburi circulare](../../API.md#schimburi-circulare).
 - **Evidence:** D-021 și D-022. Q-019 și Q-020 tratează detaliile operaționale rămase.
+
+### C-010 · Configurările platformei P64
+- **Status:** approved
+- **Provider:** `apps/api/src/platform-settings.ts` furnizează citirea și actualizarea validată, persistentă și auditată.
+- **Consumers:** `apps/web/src/admin-settings.tsx`, `apps/api/src/reservations.ts`, `apps/api/src/exchanges.ts`.
+- **Interface:** [Configurări administrative](../../API.md#configurări-administrative).
+- **Evidence:** D-020, D-021 și aprobarea configurării din zona Administrator. Testul de integrare verifică efectul la crearea operațiunilor noi.
 
 ## Consumed
 
