@@ -108,3 +108,12 @@ Designul Student și Administrator a fost aprobat. Elementul „În pregătire�
 - PR #9 a fost integrat prin `1d85ae3`. CI [52122933321](https://github.com/BaliciAnaMa/ubook/actions/runs/52122933321) și CD [52123178957](https://github.com/BaliciAnaMa/ubook/actions/runs/52123178957) au trecut. API health este 200. Configurația persistentă folosește modul instituțional cu Brevo și plafon 240, cu pilotul păstrat pentru revenire.
 - CLI-ul root pentru administratorul dedicat este instalat. Utilizatoarea introduce datele direct în sesiunea interactivă EC2. Contul instituțional își păstrează rolul până la confirmarea noului cont.
 - Ramura `feat/discipline-catalog` conține [planul Graffino](docs/PLAN-CATALOG-P64.md). Urmează aprobarea modelului detaliat și a opțiunii pentru imagini. Datele academice curente rămân de verificat din planurile și fișele oficiale. Nu importa rândurile de arhivă în seed-ul curent.
+
+## Reluare — discipline, catalog și imagini
+
+- Ramura `feat/discipline-catalog` continuă planul `fab3820`. Catalogul, disciplinele, anunțurile, moderarea și imaginile folosesc migrări versionate și operațiuni autorizate pe server.
+- Import local verificat: o poziție ISM din arhiva oficială 2023–2024, apoi zero inserări la rerulare. Această poziție servește previzualizării de arhivă. Planurile și fișele aplicabile celor cinci programe în 2026–2027 trebuie validate înainte de popularea catalogului curent.
+- Candidatul stochează imaginile ca fișiere WebP pe un director persistent. Lansarea necesită verificarea montării și o copie coerentă cu MySQL, conform [ghidului](docs/DEPLOY.md).
+- Producția păstrează versiunea validată prin PR #9. Candidatul integrează lista de dorințe cu notificări, rezervările și confirmarea bilaterală. Cele patru teste focalizate pentru aceste module și catalog au trecut pe MySQL local. Înainte de lansare, verifică migrarea de la zero, testele MySQL, navigarea și protecția accesului. Menține Q-019 și Q-020 deschise pentru comportamentele schimbului circular încă nedecise.
+
+- Reluare după acest punct: integrează și verifică evaluările, conversațiile private, raportările și schimburile circulare. Păstrează rolurile și permisiunile existente.

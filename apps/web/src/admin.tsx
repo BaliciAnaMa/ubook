@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, useMatch } from 'react-router-dom';
 import { ArrowRight, BookOpen, ChevronLeft, ChevronRight, ClipboardList, Flag, LayoutGrid, ListFilter, Menu, Settings2, Tag, UserRound, Users } from 'lucide-react';
 import { adminApi, ApiError, type AdminActivity, type AdminAudit, type AdminDashboard, type Session } from './api';
+import { DisciplineList } from './academic';
+import { ListingList } from './catalog';
+import { useCatalog } from './catalog-ui';
 import './admin.css';
 
 const rootPath = '/administrare';
@@ -54,6 +57,7 @@ function ActivityTable({ rows }: { rows: AdminActivity[] }) {
 }
 
 function AdminOverview() {
+  const catalogStats = useCatalog<{ activeListings: number; disciplines: number }>('admin/catalog-stats');
   const [data, setData] = useState<AdminDashboard>();
   const [error, setError] = useState('');
 
@@ -69,9 +73,9 @@ function AdminOverview() {
 
   const stats = [
     { label: 'Utilizatori', value: new Intl.NumberFormat('ro-RO').format(data.utilizatori), icon: Users },
-    { label: 'Anunțuri active', icon: Tag },
+    { label: 'Anunțuri active', value: catalogStats?.data?.activeListings, icon: Tag },
     { label: 'Raportări în așteptare', icon: Flag },
-    { label: 'Discipline', icon: BookOpen },
+    { label: 'Discipline', value: catalogStats?.data?.disciplines, icon: BookOpen },
   ];
 
   return <div className="stack">
@@ -91,6 +95,8 @@ function AdminOverview() {
       </section>
       <section className="card admin-card stack" aria-labelledby="admin-acces-rapid">
         <h2 id="admin-acces-rapid">Acces rapid</h2>
+        <Link className="admin-quick-link" to={sectionPath('discipline')}><BookOpen aria-hidden="true" size={19} /> Gestionează disciplinele <ArrowRight aria-hidden="true" size={16} /></Link>
+        <Link className="admin-quick-link" to={sectionPath('anunturi')}><Tag aria-hidden="true" size={19} /> Moderează anunțurile <ArrowRight aria-hidden="true" size={16} /></Link>
         <Link className="admin-quick-link" to={sectionPath('jurnal')}><ClipboardList aria-hidden="true" size={19} /> Consultă jurnalul <ArrowRight aria-hidden="true" size={16} /></Link>
         <Link className="admin-quick-link" to={sectionPath('profil')}><UserRound aria-hidden="true" size={19} /> Vezi profilul <ArrowRight aria-hidden="true" size={16} /></Link>
       </section>
@@ -171,6 +177,7 @@ export function AdminPanel({ session }: { session: Session }) {
       {profile ? <section className="card admin-card account-profile stack" aria-label="Datele contului administrativ">
         <dl><div><dt>Adresă de e-mail</dt><dd>{session.email}</dd></div><div><dt>Rol</dt><dd>Administrator</dd></div></dl>
       </section> : section?.slug === '' ? <AdminOverview /> : section?.slug === 'jurnal' ? <AdminAuditPage /> :
+        section?.slug === 'discipline' ? <DisciplineList admin /> : section?.slug === 'anunturi' ? <ListingList view="admin" /> :
         <p className="card muted">{section ? 'Această secțiune nu este încă disponibilă.' : 'Secțiunea administrativă nu există.'}</p>}
     </main>
   </div>;

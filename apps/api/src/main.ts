@@ -7,11 +7,17 @@ import { CONFIG, loadConfig } from "./config.js";
 import { ApiController } from "./controller.js";
 import { Database } from "./database.js";
 import { Retention } from "./retention.js";
+import { AcademicController, AcademicService } from "./academic.js";
+import { AdminListingsController, ListingsController } from "./listings-controller.js";
+import { Listings } from "./listings.js";
+import { ImageWriteGuard, ListingImagesController, ListingImageStorage } from "./listing-images.js";
+import { Reservations, ReservationsController } from "./reservations.js";
 import { InvalidInput } from "./security.js";
+import { WishlistController, WishlistMatcher, WishlistService } from "./wishlist.js";
 
 @Module({
-  controllers: [ApiController],
-  providers: [Auth, Database, Retention, { provide: CONFIG, useFactory: loadConfig }],
+  controllers: [ApiController, AcademicController, ListingsController, AdminListingsController, ListingImagesController, WishlistController, ReservationsController],
+  providers: [Auth, Database, Retention, AcademicService, Listings, ImageWriteGuard, ListingImageStorage, WishlistService, WishlistMatcher, Reservations, { provide: CONFIG, useFactory: loadConfig }],
 })
 class AppModule {}
 
@@ -23,7 +29,7 @@ class PublicErrors implements ExceptionFilter {
     let message = "A apărut o eroare internă. Încearcă din nou mai târziu.";
     if (error instanceof HttpException) {
       status = error.getStatus();
-      if (error instanceof InvalidInput || [401, 403, 429, 503].includes(status)) {
+      if (error instanceof InvalidInput || [401, 403, 409, 429, 503, 507].includes(status)) {
         message = error.message;
       } else if (status === 400) {
         message = "Cererea conține date nevalide.";

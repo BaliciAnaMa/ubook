@@ -58,3 +58,7 @@ Indexul ULBS indică ediția 2026–2027. Accesul direct la paginile facultăți
 ### Format propus pentru import ulterior
 
 JSON cu seturi separate pentru surse, facultăți, programe, planuri, discipline, poziții în plan și bibliografii. Poziția în plan păstrează programul, forma, promoția, anul universitar, anul de studiu, semestrul, codul, creditele și referința exactă la sursă. Bibliografia păstrează contextul poziției, titlul, autorii, ediția, anul, editura și sursa. Un câmp necunoscut este `null`, cu motiv consemnat. Numai rândurile verificate pentru anul țintă sunt candidate la import. Detaliile de administrare sunt în [direcția catalogului](docs/ACADEMICS.md).
+
+## Lot verificat pentru previzualizare locală
+
+[Lotul de arhivă ISM](docs/academice/ism-arhiva-2023-2024.json) transcrie o poziție reală din pagina 1 a planului publicat pentru anul I 2023–2024, în ciclul 2023–2027. Bibliografia rămâne necompletată până la verificarea fișei asociate. Lotul este destinat probei locale și păstrează anul din sursă. Nu este un seed pentru 2026–2027. La reluarea verificării, indexul oficial a fost identificat în căutare, iar accesul direct a expirat din nou. Nicio poziție nu a fost confirmată pentru anul țintă.

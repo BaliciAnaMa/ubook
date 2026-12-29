@@ -12,7 +12,7 @@
 		reverse_proxy api:3000
 	}
 
-	@private path /inregistrare /confirma-adresa /autentificare /cont /administrare /administrare/*
+	@private path /inregistrare /confirma-adresa /autentificare /cont /administrare /administrare/* /discipline /discipline/* /materiale /materiale/* /anunturile-mele /lista-de-dorinte /notificari /rezervari
 	handle @private {
 		header X-Robots-Tag noindex
 		rewrite * /app.html

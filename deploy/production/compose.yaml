@@ -8,6 +8,8 @@ x-logs: &logs
 
 x-api-env: &api-env
   NODE_ENV: production
+  LISTING_IMAGE_DIR: /app/imagini
+  LISTING_IMAGE_QUOTA_BYTES: ${LISTING_IMAGE_QUOTA_BYTES:-1073741824}
   BIND_HOST: 0.0.0.0
   PORT: "3000"
   TRUST_PROXY: "1"
@@ -58,6 +60,12 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+    volumes:
+      - type: bind
+        source: /srv/ubook-data/imagini
+        target: /app/imagini
+        bind:
+          create_host_path: false
     networks: [date, web]
     logging: *logs
 

@@ -5,13 +5,22 @@ import { test } from 'node:test';
 
 const resource = (name) => new URL(name, import.meta.url);
 
+test('Rutele listei de dorințe și notificărilor răspund din shell-ul privat React', () => {
+  const caddy = readFileSync(resource('Caddyfile'), 'utf8');
+  const paths = caddy.match(/^\s*@private path (.+)$/m)?.[1].split(' ');
+  assert.ok(paths?.includes('/lista-de-dorinte'));
+  assert.ok(paths?.includes('/notificari'));
+  assert.match(caddy, /handle @private \{[\s\S]*?X-Robots-Tag noindex[\s\S]*?rewrite \* \/app\.html/);
+});
+
 test('Numai Caddy își publică porturile și volumele rămân pe EBS', () => {
   const compose = readFileSync(resource('compose.yaml'), 'utf8');
   assert.equal((compose.match(/^ {4}ports:/gm) ?? []).length, 1);
   assert.match(compose, /caddy:\n[\s\S]*?"80:80"[\s\S]*?"443:443"/);
   assert.match(compose, /\/srv\/ubook-data\/mysql/);
   assert.match(compose, /\/srv\/ubook-data\/caddy\/data/);
-  assert.equal((compose.match(/create_host_path: false/g) ?? []).length, 3);
+  assert.match(compose, /source: \/srv\/ubook-data\/imagini\s+target: \/app\/imagini\s+bind:\s+create_host_path: false/);
+  assert.equal((compose.match(/create_host_path: false/g) ?? []).length, 4);
   assert.match(compose, /prisma|db:migrate/);
 });
 

@@ -13,3 +13,6 @@ coverage/
 apps/api/src/generated/
 
 dist-ssr/
+
+# Imagini sintetice din rularea locală.
+.ubook-media/

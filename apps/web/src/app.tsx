@@ -1,8 +1,12 @@
+import { ReservationsPage } from './reservations';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowRight, BookOpen, CheckCircle, CircleAlert, Eye, EyeOff, Gift, GraduationCap, LockKeyhole, LogOut, Mail, Moon, Repeat2, ShoppingBag, Sun, Tag, UserRound } from 'lucide-react';
+import { ArrowRight, Bell, BookOpen, CheckCircle, CircleAlert, Eye, EyeOff, Gift, GraduationCap, Heart, LockKeyhole, LogOut, Mail, Moon, Repeat2, ShoppingBag, Sun, Tag, UserRound } from 'lucide-react';
 import { api, ApiError, type Session } from './api';
 import { AdminPanel } from './admin';
+import { DisciplineList, DisciplinePageView } from './academic';
+import { ListingDetail, ListingEditor, ListingList, RecentListings } from './catalog';
+import { NotificationsPage, WishlistPage } from './wishlist';
 import { confirmationToken, emailError, passwordError } from './validare';
 import campus from './assets/campus.svg';
 import cycle from './assets/ciclu.svg';
@@ -65,6 +69,7 @@ function Header({ session, onLogout }: { session?: Session; onLogout: () => Prom
         <button className="icon-button" type="button" aria-label={next} data-tooltip={next} onClick={toggle}>
           {theme === 'dark' ? <Sun aria-hidden="true" size={20} /> : <Moon aria-hidden="true" size={20} />}
         </button>
+        {session?.role === 'STUDENT' && <NavLink className="icon-button" aria-label="Notificări" data-tooltip="Notificări" to="/notificari"><Bell aria-hidden="true" size={20} /></NavLink>}
         {session && <details className="profile-menu">
           <summary className="icon-button" aria-label="Contul meu" data-tooltip="Contul meu"><UserRound aria-hidden="true" size={20} /></summary>
           <div className="profile-popover stack">
@@ -368,33 +373,44 @@ function Account({ session }: { session: Session | null | undefined }) {
   if (session === null) return <Navigate to="/autentificare" replace />;
   if (!session) return <main className="wrapper stack" id="continut" tabIndex={-1}><p role="status">Se verifică sesiunea…</p></main>;
 
-  return <main className="wrapper student-dashboard" id="continut" tabIndex={-1}>
-    <section className="editorial account-welcome" aria-labelledby="bun-venit">
+  return <main className="wrapper student-dashboard student-catalog" id="continut" tabIndex={-1}>
+    <section className="editorial account-welcome account-catalog" aria-labelledby="bun-venit">
       <div className="stack">
         <span className="pictogram gift"><GraduationCap aria-hidden="true" /></span>
         <h1 id="bun-venit">Acasă</h1>
         <p>Bine ai venit în UBook. Aici, cărțile și materialele de studiu circulă între colegi.</p>
-        <a className="account-link" href="#profil">Vezi profilul <ArrowRight aria-hidden="true" size={18} /></a>
+        <div className="actions">
+          <Link className="button primary" to="/materiale">Explorează materialele <ArrowRight aria-hidden="true" size={18} /></Link>
+          <Link className="button" to="/materiale/publica">Publică un anunț</Link>
+        </div>
       </div>
       <CampusArt />
     </section>
 
     <nav className="account-nav" aria-label="În contul meu">
       <a href="#bun-venit"><GraduationCap aria-hidden="true" size={18} /> Acasă</a>
-      <a href="#materiale"><BookOpen aria-hidden="true" size={18} /> Materiale de studiu</a>
+      <Link to="/materiale"><BookOpen aria-hidden="true" size={18} /> Catalog</Link>
+      <Link to="/rezervari">Rezervări</Link>
+      <Link to="/discipline"><BookOpen aria-hidden="true" size={18} /> Discipline</Link>
+      <Link to="/anunturile-mele"><Tag aria-hidden="true" size={18} /> Anunțurile mele</Link>
+      <Link to="/lista-de-dorinte"><Heart aria-hidden="true" size={18} /> Lista de dorințe</Link>
       <a href="#profil"><UserRound aria-hidden="true" size={18} /> Profil</a>
     </nav>
 
     <section id="materiale" className="card stack account-next" aria-labelledby="titlu-materiale">
       <span className="pictogram blue"><BookOpen aria-hidden="true" /></span>
       <h2 id="titlu-materiale">Materiale de studiu</h2>
-      <p className="muted">Catalogul și anunțurile vor apărea aici când devin disponibile.</p>
+      <form action="/materiale" className="stack">
+        <label className="field">Caută în catalog<input type="search" name="q" maxLength={120} /></label>
+        <div className="actions"><button type="submit">Caută</button><Link to="/discipline">Vezi disciplinele</Link></div>
+      </form>
     </section>
     <section id="profil" className="card account-profile stack" aria-labelledby="titlu-profil">
       <span className="pictogram blue"><UserRound aria-hidden="true" /></span>
       <h2 id="titlu-profil">Profilul meu</h2>
       <dl><div><dt>Adresă instituțională</dt><dd>{session.email}</dd></div><div><dt>Rol</dt><dd>{session.role === 'STUDENT' ? 'Student' : 'Administrator'}</dd></div></dl>
     </section>
+    <RecentListings />
   </main>;
 }
 
@@ -418,8 +434,8 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    const titles: Record<string, string> = { '/': 'Bursa de cărți și materiale între studenți', '/inregistrare': 'Înregistrare', '/autentificare': 'Autentificare', '/confirma-adresa': 'Confirmarea adresei', '/cont': 'Contul meu' };
-    document.title = 'UBook – ' + (pathname === '/administrare' || pathname.startsWith('/administrare/') ? 'Administrare' : (titles[pathname] ?? 'Pagină indisponibilă'));
+    const titles: Record<string, string> = { '/': 'Bursa de cărți și materiale între studenți', '/inregistrare': 'Înregistrare', '/autentificare': 'Autentificare', '/confirma-adresa': 'Confirmarea adresei', '/cont': 'Contul meu', '/discipline': 'Discipline', '/materiale': 'Catalog de materiale', '/anunturile-mele': 'Anunțurile mele', '/lista-de-dorinte': 'Lista de dorințe', '/notificari': 'Notificări', '/rezervari': 'Rezervări' };
+    document.title = 'UBook – ' + (pathname === '/administrare' || pathname.startsWith('/administrare/') ? 'Administrare' : (titles[pathname] ?? (pathname.startsWith('/materiale/') ? 'Anunț' : pathname.startsWith('/discipline/') ? 'Disciplină' : 'Pagină indisponibilă')));
     if (locationChanged.current) document.getElementById('continut')?.focus();
     locationChanged.current = true;
   }, [pathname]);
@@ -435,6 +451,14 @@ export function App() {
     setSession(value);
   }
 
+  function catalogAccess(content: ReactNode, studentOnly = false) {
+    if (sessionError) return <main className="wrapper" id="continut" tabIndex={-1}><p role="alert">Sesiunea nu a putut fi verificată.</p></main>;
+    if (session === null) return <Navigate to="/autentificare" replace />;
+    if (!session) return <main className="wrapper" id="continut" tabIndex={-1}><p role="status">Se verifică sesiunea…</p></main>;
+    if (studentOnly && session.role !== 'STUDENT') return <Navigate to="/administrare" replace />;
+    return content;
+  }
+
   return <>
     <a className="skip" href="#continut">Sari la conținut</a>
     <Header session={session ?? undefined} onLogout={logout} />
@@ -446,6 +470,16 @@ export function App() {
       <Route path="/cont" element={sessionError
         ? <main className="wrapper stack" id="continut" tabIndex={-1}><h1>Contul meu</h1><p role="alert">Sesiunea nu a putut fi verificată.</p><div><button type="button" onClick={() => window.location.reload()}>Încearcă din nou</button></div></main>
         : session?.role === 'ADMINISTRATOR' ? <Navigate to="/administrare" replace /> : <Account session={session} />} />
+      <Route path="/discipline" element={catalogAccess(<main className="wrapper stack" id="continut" tabIndex={-1}><h1>Discipline</h1><DisciplineList /></main>)} />
+      <Route path="/discipline/:id" element={catalogAccess(<DisciplinePageView canSaveWish={session?.role === 'STUDENT'} />)} />
+      <Route path="/materiale" element={catalogAccess(<main className="wrapper stack" id="continut" tabIndex={-1}><h1>Catalog de materiale</h1><ListingList /></main>)} />
+      <Route path="/materiale/publica" element={catalogAccess(<ListingEditor />, true)} />
+      <Route path="/materiale/:id" element={catalogAccess(<ListingDetail canReserve={session?.role === 'STUDENT'} />)} />
+      <Route path="/materiale/:id/editare" element={catalogAccess(<ListingEditor edit />, true)} />
+      <Route path="/anunturile-mele" element={catalogAccess(<main className="wrapper stack" id="continut" tabIndex={-1}><h1>Anunțurile mele</h1><ListingList view="mine" /></main>, true)} />
+      <Route path="/lista-de-dorinte" element={catalogAccess(<WishlistPage />, true)} />
+      <Route path="/rezervari" element={catalogAccess(<ReservationsPage />, true)} />
+      <Route path="/notificari" element={catalogAccess(<NotificationsPage />, true)} />
       <Route path="/administrare/*" element={
         sessionError
           ? <main className="wrapper stack" id="continut" tabIndex={-1}><h1>Administrare</h1><p role="alert">Sesiunea nu a putut fi verificată.</p></main>

@@ -28,3 +28,18 @@ Datele de administrare sunt furnizate prin C-002. Intrările de activitate conț
 ### Atribuirea rolului Administrator
 
 Operarea conturilor administrative se face din sesiunea autorizată de pe server, conform [ghidului de deploy](docs/DEPLOY.md). Formularul public nu furnizează câmp de rol.
+
+## Catalog, discipline și imagini
+
+Rutele sunt accesibile cu sesiune. Scrierile au nevoie și de antetul CSRF descris pentru autentificare.
+
+- `GET /api/disciplines?program=ISM&year=1&semester=1&page=1` întoarce `items`, `total`, `page`, `pageSize`, `programs` și `faculties`. `GET /api/disciplines/:id` include bibliografia, anunțurile și `averagePriceCents`. Media folosește ofertele de vânzare active și nerezervate, în bani, rotunjite la cel mai apropiat ban. Fără observații prețul mediu este `null`.
+- `GET /api/listings?kind=SALE&sort=price-asc&page=1` întoarce lista paginată. `GET /api/listings/:id` întoarce anunțul și indică dacă aparține studentului prin `own`. Datele de contact ale titularului lipsesc din răspuns.
+- `POST /api/listings` primește, de exemplu, `{"entryId":"<id disciplină în plan>","title":"Manual","author":"","edition":"2","description":"Manual pentru laborator","condition":"GOOD","kind":"SALE","priceCents":3500}`. Răspunsul include `id`, `status`, `discipline` și `images`. Pentru `EXCHANGE` și `FREE`, transmite `priceCents: null`. Titularul își vede anunțurile la `GET /api/listings/mine`, actualizează cu `PATCH /api/listings/:id` și retrage cu `DELETE /api/listings/:id`.
+- `POST /api/listings/:id/images` acceptă formular multipart cu câmpul `image`. Răspunsul conține `id`, `url`, `width`, `height`. Citirea trece prin `GET /api/images/:id`, iar eliminarea prin `DELETE /api/listings/:listingId/images/:id`.
+- Administratorul citește `/api/admin/listings` și `/api/admin/disciplines`. Moderarea folosește `PATCH /api/admin/listings/:id` cu `status` și `reason`. Activarea disciplinei folosește `PATCH /api/admin/disciplines/:id` cu `active` și `reason`. Ambele păstrează istoricul acțiunilor.
+
+## Lista de dorințe, potriviri și rezervări
+
+- Studentul folosește `GET /api/wishlist`, `POST /api/wishlist` cu `{"entryId":"<id din plan>","keyword":"manual"}` și `DELETE /api/wishlist/:id`. Cuvântul cheie este opțional. `GET /api/notifications?page=1` întoarce `items`, `unread`, `total`, `page` și `pageSize`. `PATCH /api/notifications/:id/read` marchează o notificare proprie.
+- Studentul citește numai rezervările sale, cu `GET /api/reservations`. `POST /api/reservations` primește `{"listingId":"<id anunț>"}` și întoarce `id`, `status`, `role`, `expiresAt` și starea ambelor confirmări. O rezervare activă a altui coleg răspunde cu 409. Rutele `POST /api/reservations/:id/cancel` și `POST /api/reservations/:id/confirm` sunt disponibile participanților. După prima confirmare, anularea obișnuită este oprită. A doua confirmare marchează materialul predat.

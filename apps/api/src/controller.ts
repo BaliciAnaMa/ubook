@@ -142,6 +142,17 @@ export class ApiController {
     return { utilizatori, activitate: activitate.map(auditEntry) };
   }
 
+  @Get("admin/catalog-stats")
+  async catalogStats(@Req() request: Request) {
+    await this.auth.verifyAdministrator(cookie(request, sessionCookie));
+    const db = this.database.client;
+    const [activeListings, disciplines] = await Promise.all([
+      db.listing.count({ where: { status: "ACTIVE" } }),
+      db.discipline.count({ where: { entries: { some: { active: true } } } }),
+    ]);
+    return { activeListings, disciplines };
+  }
+
   @Get("admin/jurnal")
   async adminAudit(@Req() request: Request) {
     await this.auth.verifyAdministrator(cookie(request, sessionCookie));

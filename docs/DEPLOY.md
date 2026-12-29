@@ -122,3 +122,11 @@ După publicarea versiunii cu CLI și instalarea scriptului root 0700 `deploy/pr
 - Numai după autentificarea reușită în noul cont și confirmarea utilizatoarei, `sudo /opt/ubook/productie/admin-cont.sh retrogradeaza` trece contul pilot la Student. Păstrează o sesiune activă în contul dedicat în timpul acestei operațiuni.
 
 Toate operațiunile sunt auditate. Parolele au minimum 15 caractere și maximum 72 de octeți UTF-8. Adresele și parolele se introduc la prompt, fără parametri în comandă ori trimitere în conversație. Adresa externă nu permite înscrierea publică.
+
+## Imagini ale anunțurilor pe EBS
+
+Candidatul montează `/srv/ubook-data/imagini` în API, la `/app/imagini`. Înainte de lansare, verifică montarea EBS cu `mountpoint -q /srv/ubook-data`, apoi creează directorul cu `sudo install -d -o 1000 -g 1000 -m 0700 /srv/ubook-data/imagini`. Compose refuză să creeze implicit calea pe discul de sistem. MySQL păstrează referința și dimensiunile imaginilor.
+
+Sunt acceptate până la cinci imagini per anunț, de cel mult 5 MiB fiecare și 24 megapixeli. API-ul decodează JPEG, PNG și WebP static, aplică orientarea, redimensionează la cel mult 1600 pixeli pe latura lungă și reencodează WebP fără metadatele originale. Plafonul configurat este 1 GiB, cu minimum 1 GiB liber rezervat pe volum.
+
+Pentru o copie coerentă, oprește temporar scrierile în API și salvează în aceeași fereastră dump-ul MySQL criptat și o arhivă criptată a directorului de imagini. Notează aceeași dată și versiune pentru cele două copii. Restaurează-le împreună într-un mediu izolat și verifică referințele, drepturile directorului și deschiderea imaginilor înainte de reluarea scrierilor. Revenirea la o imagine de container nu restaurează automat datele sau fișierele. Scriptul curent salvează MySQL. Proba arhivei pereche, montarea și restaurarea imaginilor fac parte din validarea premergătoare publicării.
