@@ -331,16 +331,19 @@ model Reservation {
 
 model Rating {
   id            String      @id @default(uuid()) @db.Char(36)
-  reservationId String      @db.Char(36)
+  reservationId String?     @db.Char(36)
+  exchangeId    String?     @db.Char(36)
   evaluatorId   String      @db.Char(36)
   recipientId   String      @db.Char(36)
   score         Int
   createdAt     DateTime    @default(now())
-  reservation   Reservation @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+  reservation   Reservation? @relation(fields: [reservationId], references: [id], onDelete: Restrict, map: "Rating_reservation_source_fkey")
+  exchange      ExchangeProposal? @relation(fields: [exchangeId], references: [id], onDelete: Restrict)
   evaluator     Account     @relation("RatingsGiven", fields: [evaluatorId], references: [id], onDelete: Restrict)
   recipient     Account     @relation("RatingsReceived", fields: [recipientId], references: [id], onDelete: Restrict)
 
   @@unique([reservationId, evaluatorId])
+  @@unique([exchangeId, evaluatorId, recipientId])
   @@index([recipientId])
 }
 
@@ -392,6 +395,7 @@ model ExchangeProposal {
   createdAt DateTime       @default(now())
   expiresAt DateTime
   legs      ExchangeLeg[]
+  ratings   Rating[]
 
   @@index([status, expiresAt])
 }

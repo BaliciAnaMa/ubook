@@ -111,7 +111,7 @@ export function Home({ authenticated }: { authenticated: boolean }) {
       <div className="art-panel"><CampusArt /></div>
     </section>
     <section className="section stack" aria-labelledby="roluri-materiale">
-      <div className="stack"><h2 id="roluri-materiale">O a doua viață pentru materialele de studiu</h2><p className="muted">Cumpărarea, vânzarea, schimbul și donația vor fi disponibile într-o etapă ulterioară.</p></div>
+      <div className="stack"><h2 id="roluri-materiale">O a doua viață pentru materialele de studiu</h2><p className="muted">Autentifică-te pentru a explora materialele și a publica propriile anunțuri.</p></div>
       <div className="feature-strip">
         {offers.map(({ label, text, icon: Icon, kind }) => <div key={label} className={'stack offer-' + kind}><span className={'pictogram ' + kind}><Icon size={20} aria-hidden="true" /></span><h3>{label}</h3><p className="muted">{text}</p></div>)}
       </div>
@@ -125,7 +125,7 @@ export function Home({ authenticated }: { authenticated: boolean }) {
       </ol>
     </section>
     <section className="editorial hero">
-      <div className="stack"><p className="eyebrow">Concept pentru o etapă ulterioară</p><h2>Schimburi inteligente între studenți</h2><p>Doi sau trei colegi își pot transmite materialele astfel încât fiecare să primească ceea ce caută. Schimbul are loc doar dacă toți participanții sunt de acord.</p></div>
+      <div className="stack"><p className="eyebrow">Schimburi în campus</p><h2>Schimburi inteligente între studenți</h2><p>Doi sau trei colegi își pot transmite materialele astfel încât fiecare să primească ceea ce caută. Schimbul are loc doar dacă toți participanții sunt de acord.</p></div>
       <img className="cycle-art" src={cycle} alt="Trei studenți își transmit materialele pe rând, formând un cerc." />
     </section>
   </main>;

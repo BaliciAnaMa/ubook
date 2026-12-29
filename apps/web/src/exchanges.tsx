@@ -1,3 +1,4 @@
+import { RateExchange } from './ratings';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { catalogRequest } from './api';
@@ -43,6 +44,7 @@ export function ExchangePage() {
       <p>{names[item.status]}</p>
       <dl><dt>Oferi</dt><dd>{item.give}</dd><dt>Primești</dt><dd>{item.receive}</dd></dl>
       {item.status === 'PENDING' && <p>Confirmări: {item.confirmed} din {item.participants}. Termen: {term.format(new Date(item.expiresAt))}.</p>}
+      {item.status === 'DELIVERED' && <RateExchange exchangeId={item.id} />}
       {item.status === 'ACCEPTED' && <p>Confirmați separat predarea și primirea materialelor, după întâlnirea în campus.</p>}
       <div className="actions">
         {item.status === 'PENDING' && !item.accepted && <button type="button" className="primary" disabled={busy} onClick={() => void choose(item.id, 'accept')}>Acceptă propunerea</button>}

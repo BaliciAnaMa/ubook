@@ -7,15 +7,21 @@ import type { Prisma } from "./generated/prisma/client.js";
 import { listingCsrf, listingSessionCookie } from "./listings-controller.js";
 import { listingId } from "./listings-input.js";
 import type { ListingViewer } from "./listings.js";
-import { ratingInput } from "./ratings-input.js";
+import { InvalidInput } from "./security.js";
+import { ratingInput, validateScore } from "./ratings-input.js";
 
-async function participant(db: Prisma.TransactionClient, viewer: ListingViewer, id: string) {
+async function verifiedStudent(db: Prisma.TransactionClient, viewer: ListingViewer) {
   if (viewer.role !== "STUDENT") throw new ForbiddenException("Evaluările sunt disponibile pentru studenți.");
   const evaluator = await db.account.findFirst({
     where: { email: viewer.email, role: "STUDENT", verifiedAt: { not: null }, suspendedAt: null },
     select: { id: true },
   });
   if (!evaluator) throw new ForbiddenException("Contul nu permite această operațiune.");
+  return evaluator;
+}
+
+async function participant(db: Prisma.TransactionClient, viewer: ListingViewer, id: string) {
+  const evaluator = await verifiedStudent(db, viewer);
   const reservation = await db.reservation.findFirst({
     where: { id, OR: [{ borrowerId: evaluator.id }, { listing: { ownerId: evaluator.id } }] },
     select: {
@@ -58,6 +64,48 @@ export class Ratings {
     });
   }
 
+  async exchangeStatus(value: unknown, viewer: ListingViewer) {
+    const exchangeId = listingId(value);
+    const db = this.db.client;
+    const evaluator = await verifiedStudent(db, viewer);
+    const proposal = await db.exchangeProposal.findFirst({
+      where: { id: exchangeId, legs: { some: { ownerId: evaluator.id } } },
+      select: { status: true, legs: {
+        where: { ownerId: { not: evaluator.id } }, orderBy: { position: "asc" },
+        select: { position: true, ownerId: true, listing: { select: { title: true } } },
+      } },
+    });
+    if (!proposal) throw new NotFoundException("Schimbul nu a fost găsit.");
+    if (proposal.status !== "DELIVERED") return { items: [] };
+    const votes = await db.rating.findMany({ where: { exchangeId, evaluatorId: evaluator.id }, select: { recipientId: true, score: true } });
+    return { items: proposal.legs.map(leg => ({
+      position: leg.position, title: leg.listing.title, givenScore: votes.find(vote => vote.recipientId === leg.ownerId)?.score ?? null,
+    })) };
+  }
+
+  async exchangeCreate(value: unknown, position: string, body: unknown, viewer: ListingViewer) {
+    const exchangeId = listingId(value);
+    if (!/^[012]$/.test(position) || !body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).length !== 1 || !Object.hasOwn(body, "score")) {
+      throw new InvalidInput("Alege participantul și nota pentru acest schimb.");
+    }
+    const score = validateScore((body as { score: unknown }).score);
+    return this.db.client.$transaction(async tx => {
+      const evaluator = await verifiedStudent(tx, viewer);
+      const proposal = await tx.exchangeProposal.findFirst({
+        where: { id: exchangeId, legs: { some: { ownerId: evaluator.id } } },
+        select: { status: true, legs: { where: { position: Number(position), ownerId: { not: evaluator.id } }, select: { ownerId: true } } },
+      });
+      if (!proposal) throw new NotFoundException("Schimbul nu a fost găsit.");
+      if (proposal.status !== "DELIVERED") throw new ConflictException("Poți evalua după finalizarea schimbului.");
+      if (!proposal.legs[0]) throw new NotFoundException("Participantul nu a fost găsit.");
+      const saved = await tx.rating.createMany({
+        data: { exchangeId, evaluatorId: evaluator.id, recipientId: proposal.legs[0].ownerId, score }, skipDuplicates: true,
+      });
+      if (!saved.count) throw new ConflictException("Ai evaluat deja acest participant.");
+      return { givenScore: score };
+    });
+  }
+
   async listing(value: unknown, viewer: ListingViewer) {
     const id = listingId(value);
     const listing = await this.db.client.listing.findFirst({
@@ -85,6 +133,17 @@ export class RatingsController {
   @Get("listing/:listingId")
   async listing(@Param("listingId") id: string, @Req() request: Request) {
     return this.ratings.listing(id, await this.auth.session(listingSessionCookie(request)));
+  }
+
+  @Get("exchange/:id")
+  async exchangeStatus(@Param("id") id: string, @Req() request: Request) {
+    return this.ratings.exchangeStatus(id, await this.auth.session(listingSessionCookie(request)));
+  }
+
+  @Post("exchange/:id/:position")
+  async exchangeCreate(@Param("id") id: string, @Param("position") position: string, @Body() body: unknown, @Req() request: Request) {
+    listingCsrf(request, this.config);
+    return this.ratings.exchangeCreate(id, position, body, await this.auth.session(listingSessionCookie(request)));
   }
 
   @Get(":reservationId")

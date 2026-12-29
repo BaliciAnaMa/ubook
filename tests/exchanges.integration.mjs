@@ -6,12 +6,14 @@ test('MySQL propune un ciclu cu trei materiale, serializează acordurile și eli
   const { loadConfig } = await import('../apps/api/dist/config.js');
   const { createPrisma } = await import('../apps/api/dist/database.js');
   const { Exchanges } = await import('../apps/api/dist/exchanges.js');
+  const { Ratings } = await import('../apps/api/dist/ratings.js');
   const { Reservations } = await import('../apps/api/dist/reservations.js');
   const config = loadConfig();
   assert.ok(['127.0.0.1', 'localhost'].includes(config.databaseUrl.hostname));
   assert.equal(config.mail?.type, 'mailpit');
   const db = createPrisma(config.databaseUrl);
   const exchanges = new Exchanges({ client: db });
+  const ratings = new Ratings({ client: db });
   const reservations = new Reservations({ client: db });
   const prefix = randomUUID();
   const users = [];
@@ -71,11 +73,21 @@ test('MySQL propune un ciclu cu trei materiale, serializează acordurile și eli
       } else {
         const changed = await Promise.all(users.slice(0, 3).map(user => exchanges.transition(user, next.id, 'accept')));
         assert.equal(changed.filter(item => item.status === 'ACCEPTED').length, 1);
+        assert.deepEqual(await ratings.exchangeStatus(next.id, users[0]), { items: [] });
+        await assert.rejects(ratings.exchangeCreate(next.id, '1', { score: 5 }, users[0]), hasStatus(409));
         for (const user of users.slice(0, 3)) {
           await exchanges.transition(user, next.id, 'sent');
           await exchanges.transition(user, next.id, 'received');
         }
         assert.equal((await db.exchangeProposal.findUniqueOrThrow({ where: { id: next.id } })).status, 'DELIVERED');
+        const options = (await ratings.exchangeStatus(next.id, users[0])).items;
+        assert.equal(options.length, 2);
+        const position = String(options[0].position);
+        await assert.rejects(ratings.exchangeCreate(next.id, position, { score: 5 }, users[3]), hasStatus(404));
+        const votes = await Promise.allSettled([1, 2].map(() => ratings.exchangeCreate(next.id, position, { score: 5 }, users[0])));
+        assert.equal(votes.filter(vote => vote.status === 'fulfilled').length, 1);
+        assert.equal(votes.find(vote => vote.status === 'rejected').reason.getStatus(), 409);
+        assert.equal((await ratings.exchangeStatus(next.id, users[0])).items[0].givenScore, 5);
       }
     }
   } finally {
@@ -83,6 +95,7 @@ test('MySQL propune un ciclu cu trei materiale, serializează acordurile și eli
     const listingIds = materials.map(item => item.id);
     const proposals = await db.exchangeLeg.findMany({ where: { ownerId: { in: accountIds } }, select: { proposalId: true } });
     const proposalIds = [...new Set(proposals.map(item => item.proposalId))];
+    await db.rating.deleteMany({ where: { evaluatorId: { in: accountIds } } });
     await db.exchangeLeg.deleteMany({ where: { proposalId: { in: proposalIds } } });
     await db.exchangeProposal.deleteMany({ where: { id: { in: proposalIds } } });
     await db.reservation.deleteMany({ where: { listingId: { in: listingIds } } });
