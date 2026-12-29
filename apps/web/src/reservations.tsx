@@ -1,3 +1,4 @@
+import { RateParticipant } from './ratings';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { catalogRequest } from './api';
@@ -60,6 +61,7 @@ export function ReservationsPage() {
       return <li key={item.id} className="card stack">
         <h2>{item.title}</h2>
         <p>{item.role === 'OWNER' ? 'Materialul tău' : 'Material solicitat'} · {names[item.status]}</p>
+        {item.status === 'DELIVERED' && <RateParticipant reservationId={item.id} />}
         {item.status === 'ACTIVE' && <>
           <p>Termen: {formatDate.format(new Date(item.expiresAt))}</p>
           <p>{confirmed ? 'Ai confirmat predarea.' : 'Confirmarea ta este în așteptare.'}</p>

@@ -1,3 +1,5 @@
+import { ExchangePage } from './exchanges';
+import { ConversationPage, Inbox } from './messages';
 import { ReservationsPage } from './reservations';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
@@ -391,6 +393,8 @@ function Account({ session }: { session: Session | null | undefined }) {
       <a href="#bun-venit"><GraduationCap aria-hidden="true" size={18} /> Acasă</a>
       <Link to="/materiale"><BookOpen aria-hidden="true" size={18} /> Catalog</Link>
       <Link to="/rezervari">Rezervări</Link>
+      <Link to="/schimburi">Schimburi</Link>
+      <Link to="/mesaje">Mesaje</Link>
       <Link to="/discipline"><BookOpen aria-hidden="true" size={18} /> Discipline</Link>
       <Link to="/anunturile-mele"><Tag aria-hidden="true" size={18} /> Anunțurile mele</Link>
       <Link to="/lista-de-dorinte"><Heart aria-hidden="true" size={18} /> Lista de dorințe</Link>
@@ -434,8 +438,8 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    const titles: Record<string, string> = { '/': 'Bursa de cărți și materiale între studenți', '/inregistrare': 'Înregistrare', '/autentificare': 'Autentificare', '/confirma-adresa': 'Confirmarea adresei', '/cont': 'Contul meu', '/discipline': 'Discipline', '/materiale': 'Catalog de materiale', '/anunturile-mele': 'Anunțurile mele', '/lista-de-dorinte': 'Lista de dorințe', '/notificari': 'Notificări', '/rezervari': 'Rezervări' };
-    document.title = 'UBook – ' + (pathname === '/administrare' || pathname.startsWith('/administrare/') ? 'Administrare' : (titles[pathname] ?? (pathname.startsWith('/materiale/') ? 'Anunț' : pathname.startsWith('/discipline/') ? 'Disciplină' : 'Pagină indisponibilă')));
+    const titles: Record<string, string> = { '/': 'Bursa de cărți și materiale între studenți', '/inregistrare': 'Înregistrare', '/autentificare': 'Autentificare', '/confirma-adresa': 'Confirmarea adresei', '/cont': 'Contul meu', '/discipline': 'Discipline', '/materiale': 'Catalog de materiale', '/anunturile-mele': 'Anunțurile mele', '/lista-de-dorinte': 'Lista de dorințe', '/notificari': 'Notificări', '/rezervari': 'Rezervări', '/mesaje': 'Mesaje private', '/schimburi': 'Schimburi circulare' };
+    document.title = 'UBook – ' + (pathname === '/administrare' || pathname.startsWith('/administrare/') ? 'Administrare' : (titles[pathname] ?? (pathname.startsWith('/mesaje/') ? 'Conversație' : pathname.startsWith('/materiale/') ? 'Anunț' : pathname.startsWith('/discipline/') ? 'Disciplină' : 'Pagină indisponibilă')));
     if (locationChanged.current) document.getElementById('continut')?.focus();
     locationChanged.current = true;
   }, [pathname]);
@@ -478,6 +482,9 @@ export function App() {
       <Route path="/materiale/:id/editare" element={catalogAccess(<ListingEditor edit />, true)} />
       <Route path="/anunturile-mele" element={catalogAccess(<main className="wrapper stack" id="continut" tabIndex={-1}><h1>Anunțurile mele</h1><ListingList view="mine" /></main>, true)} />
       <Route path="/lista-de-dorinte" element={catalogAccess(<WishlistPage />, true)} />
+      <Route path="/mesaje" element={catalogAccess(<Inbox />, true)} />
+      <Route path="/mesaje/:id" element={catalogAccess(<ConversationPage />, true)} />
+      <Route path="/schimburi" element={catalogAccess(<ExchangePage />, true)} />
       <Route path="/rezervari" element={catalogAccess(<ReservationsPage />, true)} />
       <Route path="/notificari" element={catalogAccess(<NotificationsPage />, true)} />
       <Route path="/administrare/*" element={

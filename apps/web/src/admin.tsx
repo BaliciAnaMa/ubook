@@ -1,3 +1,4 @@
+import { AdminReports } from './reports';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useMatch } from 'react-router-dom';
 import { ArrowRight, BookOpen, ChevronLeft, ChevronRight, ClipboardList, Flag, LayoutGrid, ListFilter, Menu, Settings2, Tag, UserRound, Users } from 'lucide-react';
@@ -57,7 +58,7 @@ function ActivityTable({ rows }: { rows: AdminActivity[] }) {
 }
 
 function AdminOverview() {
-  const catalogStats = useCatalog<{ activeListings: number; disciplines: number }>('admin/catalog-stats');
+  const catalogStats = useCatalog<{ activeListings: number; disciplines: number; pendingReports: number }>('admin/catalog-stats');
   const [data, setData] = useState<AdminDashboard>();
   const [error, setError] = useState('');
 
@@ -74,7 +75,7 @@ function AdminOverview() {
   const stats = [
     { label: 'Utilizatori', value: new Intl.NumberFormat('ro-RO').format(data.utilizatori), icon: Users },
     { label: 'Anunțuri active', value: catalogStats?.data?.activeListings, icon: Tag },
-    { label: 'Raportări în așteptare', icon: Flag },
+    { label: 'Raportări în așteptare', value: catalogStats?.data?.pendingReports, icon: Flag },
     { label: 'Discipline', value: catalogStats?.data?.disciplines, icon: BookOpen },
   ];
 
@@ -177,7 +178,7 @@ export function AdminPanel({ session }: { session: Session }) {
       {profile ? <section className="card admin-card account-profile stack" aria-label="Datele contului administrativ">
         <dl><div><dt>Adresă de e-mail</dt><dd>{session.email}</dd></div><div><dt>Rol</dt><dd>Administrator</dd></div></dl>
       </section> : section?.slug === '' ? <AdminOverview /> : section?.slug === 'jurnal' ? <AdminAuditPage /> :
-        section?.slug === 'discipline' ? <DisciplineList admin /> : section?.slug === 'anunturi' ? <ListingList view="admin" /> :
+        section?.slug === 'raportari' ? <AdminReports /> : section?.slug === 'discipline' ? <DisciplineList admin /> : section?.slug === 'anunturi' ? <ListingList view="admin" /> :
         <p className="card muted">{section ? 'Această secțiune nu este încă disponibilă.' : 'Secțiunea administrativă nu există.'}</p>}
     </main>
   </div>;

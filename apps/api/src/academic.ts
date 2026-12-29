@@ -1,9 +1,11 @@
+import { setTimeout as delay } from "node:timers/promises";
 import { Body, ConflictException, Controller, ForbiddenException, Get, Inject, Injectable, NotFoundException, Param, Patch, Post, Query, Req } from "@nestjs/common";
 import type { Request } from "express";
 import { academicFilters, parseAcademicImport, type AcademicInput } from "./academic-input.js";
 import { Auth } from "./auth.js";
 import { CONFIG, type AppConfig } from "./config.js";
 import { Database } from "./database.js";
+import { exchangeHold } from "./exchange-cycles.js";
 import { listingInclude, listingView } from "./listings.js";
 import type { Prisma } from "./generated/prisma/client.js";
 import { InvalidInput, verifyCsrf } from "./security.js";
@@ -101,7 +103,10 @@ export async function importCurriculum(db: Database["client"], body: unknown, ac
     } catch (error) {
       if (error instanceof ImportPreview) return error.result;
       const code = (error as { code?: string } | null)?.code;
-      if (attempt < 2 && (code === "P2034" || code === "P2002")) continue;
+      if (attempt < 5 && (code === "P2034" || code === "P2002")) {
+        await delay(30 * (attempt + 1) + Math.floor(Math.random() * 40));
+        continue;
+      }
       if (code === "P2034" || code === "P2002") throw new ConflictException("Alt import este în curs. Încearcă din nou.");
       throw error;
     }
@@ -153,7 +158,7 @@ export class AcademicService {
         where, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 20,
         include: listingInclude,
       }),
-      db.listing.aggregate({ where: { ...where, kind: "SALE", priceCents: { not: null }, reservations: { none: { status: "ACTIVE", expiresAt: { gt: new Date() } } } }, _avg: { priceCents: true }, _count: true }),
+      db.listing.aggregate({ where: { ...where, kind: "SALE", priceCents: { not: null }, reservations: { none: { status: "ACTIVE", expiresAt: { gt: new Date() } } }, exchangeLegs: { none: exchangeHold(new Date()) } }, _avg: { priceCents: true }, _count: true }),
       db.listing.count({ where }),
     ]);
     return {

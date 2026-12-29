@@ -2,12 +2,14 @@ import { ConflictException, ForbiddenException, Inject, Injectable, NotFoundExce
 import { Database } from "./database.js";
 import type { Prisma } from "./generated/prisma/client.js";
 import { listingId, listingInput, listingQuery, moderationInput } from "./listings-input.js";
+import { exchangeHold } from "./exchange-cycles.js";
 import { InvalidInput } from "./security.js";
 
 export type ListingViewer = { email: string; role: "STUDENT" | "ADMINISTRATOR" };
 const pageSize = 12;
 export const listingInclude = {
   entry: { select: { discipline: { select: { id: true, name: true } } } },
+  exchangeLegs: { where: { proposal: { status: { in: ["PENDING", "ACCEPTED"] } } }, select: { proposal: { select: { status: true, expiresAt: true } } } },
   reservations: { where: { status: "ACTIVE" }, select: { expiresAt: true }, orderBy: { expiresAt: "desc" }, take: 1 },
   images: { orderBy: [{ createdAt: "asc" }, { id: "asc" }], select: { id: true, width: true, height: true } },
 } satisfies Prisma.ListingInclude;
@@ -18,7 +20,7 @@ export function listingView(row: ListingRow) {
   return {
     id, title, author, edition, description, condition, kind, priceCents, status, entryId,
     discipline: entry.discipline,
-    reserved: row.reservations.some(item => item.expiresAt.getTime() > Date.now()),
+    reserved: row.reservations.some(item => item.expiresAt.getTime() > Date.now()) || row.exchangeLegs.some(({ proposal }) => proposal.status === "ACCEPTED" || proposal.expiresAt.getTime() > Date.now()),
     images: images.map(image => ({ ...image, url: "/api/images/" + image.id })),
     createdAt, updatedAt,
   };
@@ -56,6 +58,9 @@ async function ensureListingUnlocked(tx: Prisma.TransactionClient, id: string, o
   if (!listing) notFound();
   if (await tx.reservation.findFirst({ where: { listingId: id, status: "ACTIVE", expiresAt: { gt: new Date() } }, select: { id: true } })) {
     throw new ConflictException("Anunțul are o rezervare activă.");
+  }
+  if (await tx.exchangeLeg.findFirst({ where: { listingId: id, ...exchangeHold(new Date()) }, select: { listingId: true } })) {
+    throw new ConflictException("Anunțul este inclus într-un schimb circular.");
   }
   return listing;
 }

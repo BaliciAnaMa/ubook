@@ -1,3 +1,6 @@
+import { ReportForm } from './reports';
+import { StartConversation } from './messages';
+import { ListingRating } from './ratings';
 import { ReserveMaterial } from './reservations';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -112,6 +115,11 @@ export function ListingDetail({ canReserve = false }: { canReserve?: boolean }) 
         <p>Disciplina: <Link to={'/discipline/' + item.entryId}>{item.discipline.name}</Link></p>
         {item.priceCents !== null && <p><strong>{formatPrice(item.priceCents)}</strong></p>}
         <p>{item.description}</p>
+        <ListingRating listingId={item.id} />
+        {canReserve && !item.own && item.status === 'ACTIVE' && <>
+          <StartConversation listingId={item.id} />
+          <ReportForm listingId={item.id} />
+        </>}
         {canReserve && !item.own && !item.reserved && item.status === 'ACTIVE' && <ReserveMaterial listingId={item.id} />}
       </section>
     </div> : <CatalogState result={result} />}

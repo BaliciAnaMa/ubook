@@ -10,6 +10,10 @@
 - C-003 · Catalogul academic, anunțurile și imaginile · provided
 - C-004 · Lista de dorințe și notificările de potrivire · provided
 - C-005 · Rezervarea și confirmarea predării · provided
+- C-006 · Conversațiile private și citirea mesajelor · provided
+- C-007 · Raportarea și soluționarea auditată · provided
+- C-008 · Evaluarea după predarea bilaterală · provided
+- C-009 · Propunerile de schimb circular · provided
 
 ---
 
@@ -49,6 +53,34 @@
 - **Consumers:** `apps/web/src/reservations.tsx` și `tests/reservations.integration.mjs`.
 - **Interface:** [Lista de dorințe, potriviri și rezervări](../../API.md#lista-de-dorințe-potriviri-și-rezervări).
 - **Evidence:** D-020 și testul pe MySQL pentru concurență, expirare și predare bilaterală.
+
+### C-006 · Conversațiile private și citirea mesajelor
+- **Status:** approved
+- **Provider:** `apps/api/src/messages.ts`.
+- **Consumers:** `apps/web/src/messages.tsx` și integrarea MySQL pentru mesaje.
+- **Interface:** [Conversații, raportări și evaluări](../../API.md#conversații-raportări-și-evaluări).
+- **Evidence:** P64, autorizarea participanților și testul pe MySQL.
+
+### C-007 · Raportarea și soluționarea auditată
+- **Status:** approved
+- **Provider:** `apps/api/src/reports.ts`.
+- **Consumers:** `apps/web/src/reports.tsx` și `apps/web/src/admin.tsx`.
+- **Interface:** [Conversații, raportări și evaluări](../../API.md#conversații-raportări-și-evaluări).
+- **Evidence:** D-003 și testul MySQL pentru accesul la mesajul selectat și audit.
+
+### C-008 · Evaluarea după predarea bilaterală
+- **Status:** approved
+- **Provider:** `apps/api/src/ratings.ts`.
+- **Consumers:** `apps/web/src/ratings.tsx` și integrarea pentru evaluări.
+- **Interface:** [Conversații, raportări și evaluări](../../API.md#conversații-raportări-și-evaluări).
+- **Evidence:** Cerința P64 privind evaluarea după predare și testul pe MySQL.
+
+### C-009 · Propunerile de schimb circular
+- **Status:** approved
+- **Provider:** `apps/api/src/exchanges.ts`.
+- **Consumers:** `apps/web/src/exchanges.tsx` și integrarea pentru schimburi.
+- **Interface:** [Schimburi circulare](../../API.md#schimburi-circulare).
+- **Evidence:** D-021 și D-022. Q-019 și Q-020 tratează detaliile operaționale rămase.
 
 ## Consumed
 

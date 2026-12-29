@@ -8,6 +8,7 @@ import { listingCsrf, listingSessionCookie } from "./listings-controller.js";
 import { listingId } from "./listings-input.js";
 import type { ListingViewer } from "./listings.js";
 import { reservationDurationMs, reservationStatus } from "./reservation-rules.js";
+import { exchangeHold } from "./exchange-cycles.js";
 import { InvalidInput } from "./security.js";
 
 const include = { listing: { select: { id: true, title: true, ownerId: true } } } satisfies Prisma.ReservationInclude;
@@ -71,6 +72,9 @@ export class Reservations {
       if (!listing || listing.status !== "ACTIVE" || !await tx.curriculumEntry.findFirst({ where: { id: listing.entryId, active: true }, select: { id: true } })) throw new NotFoundException("Anunțul nu este disponibil.");
       if (listing.ownerId === accountId) throw new InvalidInput("Nu îți poți rezerva propriul material.");
       const now = new Date();
+      if (await tx.exchangeLeg.findFirst({ where: { listingId: id, ...exchangeHold(now) }, select: { listingId: true } })) {
+        throw new ConflictException("Materialul este inclus într-un schimb circular.");
+      }
       const active = await tx.reservation.findFirst({
         where: { listingId: id, status: "ACTIVE", expiresAt: { gt: now } }, include,
       });

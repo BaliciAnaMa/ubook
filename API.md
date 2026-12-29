@@ -43,3 +43,17 @@ Rutele sunt accesibile cu sesiune. Scrierile au nevoie și de antetul CSRF descr
 
 - Studentul folosește `GET /api/wishlist`, `POST /api/wishlist` cu `{"entryId":"<id din plan>","keyword":"manual"}` și `DELETE /api/wishlist/:id`. Cuvântul cheie este opțional. `GET /api/notifications?page=1` întoarce `items`, `unread`, `total`, `page` și `pageSize`. `PATCH /api/notifications/:id/read` marchează o notificare proprie.
 - Studentul citește numai rezervările sale, cu `GET /api/reservations`. `POST /api/reservations` primește `{"listingId":"<id anunț>"}` și întoarce `id`, `status`, `role`, `expiresAt` și starea ambelor confirmări. O rezervare activă a altui coleg răspunde cu 409. Rutele `POST /api/reservations/:id/cancel` și `POST /api/reservations/:id/confirm` sunt disponibile participanților. După prima confirmare, anularea obișnuită este oprită. A doua confirmare marchează materialul predat.
+
+## Conversații, raportări și evaluări
+
+- `GET /api/messages/conversations?page=1` afișează conversațiile studentului și numărul de mesaje necitite. `POST /api/messages/conversations` primește `{"listingId":"<id>","text":"Putem stabili o întâlnire în campus?"}` și răspunde cu `conversationId`. Pentru participanți, ruta `…/conversations/:id` permite citire și trimitere, iar `PATCH …/:id/read` primește `{"messageIds":["<id>"]}`. Răspunsul mesajului conține text, marcajul `own`, data și starea de citire.
+- `POST /api/reports` acceptă ținta `LISTING` sau `OWNER`, `listingId` și `reason`. Pentru `CHAT_PEER`, studentul selectează un mesaj primit prin `messageId` și își dă acordul explicit prin `shareEvidence: true`. Administratorul citește raportările paginate prin `GET /api/admin/reports` și răspunde prin `PATCH /api/admin/reports/:id` cu `{"status":"RESOLVED","resolution":"Motivul soluției"}`. Dovada vizibilă se limitează la mesajul ales.
+- `POST /api/ratings` primește `{"reservationId":"<id>","score":5}` după confirmarea bilaterală. `GET /api/ratings/:reservationId` indică `canRate` și `givenScore` pentru participant. `GET /api/ratings/listing/:listingId` afișează numai `average` și `count`.
+
+## Schimburi circulare
+
+`GET /api/exchanges` întoarce numai propunerile în care utilizatorul este participant. Fiecare element indică materialul dat și cel primit, numărul de acorduri, termenul și starea. `POST /api/exchanges/:id/:action` acceptă `accept`, `refuse`, `sent`, `received` și `read`. Acordul este individual. Predarea fiecărei legături necesită două confirmări, una de la cel care oferă și una de la cel care primește.
+
+Jobul citește potriviri între materialele marcate pentru schimb și listele de dorințe și propune cicluri de cel mult trei persoane. Pentru o lungime maximă 3, explorarea pornește din (O(V \log V)) pentru sortarea participanților și poate examina (O(V \Delta^3)) căi în cel mai defavorabil caz, unde (\Delta) este numărul maxim de muchii dintr-un participant. Se admit muchii distincte cu materiale concrete. Procesarea unei runde este limitată la 2500 de muchii și 100 de candidați. Propunerile sunt serializate pe rândurile materialelor, la fel ca rezervările. Ciclul refuzat eliberează materialele și actualizează notificările celorlalți. O alternativă necesită acorduri noi.
+
+În candidat, o propunere neconfirmată expiră la termen și eliberează materialele. Căutarea continuă periodic. Același ciclu, cu aceleași materiale și participanți, nu este retrimis automat. Regula de anulare a schimburilor acceptate și soluționarea predării parțiale rămân deschise în Q-020.

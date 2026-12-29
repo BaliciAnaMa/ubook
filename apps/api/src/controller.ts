@@ -146,11 +146,12 @@ export class ApiController {
   async catalogStats(@Req() request: Request) {
     await this.auth.verifyAdministrator(cookie(request, sessionCookie));
     const db = this.database.client;
-    const [activeListings, disciplines] = await Promise.all([
+    const [activeListings, disciplines, pendingReports] = await Promise.all([
       db.listing.count({ where: { status: "ACTIVE" } }),
       db.discipline.count({ where: { entries: { some: { active: true } } } }),
+      db.report.count({ where: { status: "OPEN" } }),
     ]);
-    return { activeListings, disciplines };
+    return { activeListings, disciplines, pendingReports };
   }
 
   @Get("admin/jurnal")

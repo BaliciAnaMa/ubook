@@ -1,0 +1,100 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { test } from 'node:test';
+
+test('MySQL propune un ciclu cu trei materiale, serializează acordurile și eliberează după refuz sau expirare', async () => {
+  const { loadConfig } = await import('../apps/api/dist/config.js');
+  const { createPrisma } = await import('../apps/api/dist/database.js');
+  const { Exchanges } = await import('../apps/api/dist/exchanges.js');
+  const { Reservations } = await import('../apps/api/dist/reservations.js');
+  const config = loadConfig();
+  assert.ok(['127.0.0.1', 'localhost'].includes(config.databaseUrl.hostname));
+  assert.equal(config.mail?.type, 'mailpit');
+  const db = createPrisma(config.databaseUrl);
+  const exchanges = new Exchanges({ client: db });
+  const reservations = new Reservations({ client: db });
+  const prefix = randomUUID();
+  const users = [];
+  const materials = [];
+  const wishes = [];
+  const proposed = async actor => (await exchanges.list(actor)).items;
+  const hasStatus = status => error => error.getStatus?.() === status;
+  const ids = {};
+  try {
+    for (let index = 0; index < 4; index++) {
+      const account = await db.account.create({ data: { email: `${prefix}-${index}@exemplu.test`, verifiedAt: new Date(), passwordHash: 'syntetic-fara-autentificare' } });
+      users.push(account);
+    }
+    ids.faculty = await db.academicFaculty.create({ data: { name: prefix } });
+    ids.program = await db.academicProgram.create({ data: { facultyId: ids.faculty.id, name: 'Program sintetic', code: 'TEST-X', studyForm: 'IF', duration: 4 } });
+    ids.plan = await db.curriculumPlan.create({ data: { programId: ids.program.id, cohort: 2026, academicYear: '2026-2027', version: 'Test' } });
+    ids.discipline = await db.discipline.create({ data: { key: prefix, name: 'Disciplină sintetică' } });
+    ids.entry = await db.curriculumEntry.create({ data: { planId: ids.plan.id, disciplineId: ids.discipline.id, code: 'X.01', year: 1, semester: 1, source: 'https://exemplu.test/', consultedAt: new Date() } });
+
+    for (let index = 0; index < 3; index++) {
+      materials.push(await db.listing.create({ data: { entryId: ids.entry.id, ownerId: users[index].id,
+        title: 'Material ' + index, author: '', edition: '', description: 'Exemplu sintetic', kind: 'EXCHANGE', condition: 'GOOD' } }));
+      wishes.push(await db.wishlistItem.create({ data: { entryId: ids.entry.id, ownerId: users[(index + 1) % 3].id, keyword: 'material ' + index } }));
+    }
+
+    await exchanges.tick();
+    const [proposal] = await proposed(users[0]);
+    assert.equal(proposal.participants, 3);
+    assert.equal(proposal.give, 'Material 0');
+    assert.equal(proposal.receive, 'Material 2');
+    assert.deepEqual(await proposed(users[3]), []);
+    await assert.rejects(exchanges.transition(users[3], proposal.id, 'accept'), hasStatus(404));
+    await assert.rejects(reservations.create(materials[0].id, users[3]), hasStatus(409));
+
+    await exchanges.transition(users[1], proposal.id, 'read');
+    const refused = await exchanges.transition(users[0], proposal.id, 'refuse');
+    assert.equal(refused.status, 'REFUSED');
+    assert.equal((await proposed(users[1]))[0].unread, true);
+    const released = await reservations.create(materials[0].id, users[3]);
+    await reservations.transition(released.id, 'cancel', users[3]);
+
+    // Materialul înlocuit schimbă semnătura ciclului, deci cere acorduri noi.
+    await db.listing.update({ where: { id: materials[0].id }, data: { status: 'WITHDRAWN' } });
+    for (let count = 0; count < 2; count++) {
+      const replacement = await db.listing.create({ data: { entryId: ids.entry.id, ownerId: users[0].id, title: 'Material 0 - alternativ', author: '', edition: '', description: 'Exemplu sintetic', kind: 'EXCHANGE', condition: 'GOOD' } });
+      materials.push(replacement);
+      await exchanges.tick();
+      const next = (await proposed(users[0])).find(item => item.status === 'PENDING');
+      assert.ok(next);
+      assert.equal(next.confirmed, 0);
+      if (count === 0) {
+        await db.exchangeProposal.update({ where: { id: next.id }, data: { expiresAt: new Date(0) } });
+        await assert.rejects(exchanges.transition(users[0], next.id, 'accept'), hasStatus(409));
+        await exchanges.tick();
+        assert.equal((await db.exchangeProposal.findUniqueOrThrow({ where: { id: next.id } })).status, 'EXPIRED');
+        await db.listing.update({ where: { id: replacement.id }, data: { status: 'WITHDRAWN' } });
+      } else {
+        const changed = await Promise.all(users.slice(0, 3).map(user => exchanges.transition(user, next.id, 'accept')));
+        assert.equal(changed.filter(item => item.status === 'ACCEPTED').length, 1);
+        for (const user of users.slice(0, 3)) {
+          await exchanges.transition(user, next.id, 'sent');
+          await exchanges.transition(user, next.id, 'received');
+        }
+        assert.equal((await db.exchangeProposal.findUniqueOrThrow({ where: { id: next.id } })).status, 'DELIVERED');
+      }
+    }
+  } finally {
+    const accountIds = users.map(item => item.id);
+    const listingIds = materials.map(item => item.id);
+    const proposals = await db.exchangeLeg.findMany({ where: { ownerId: { in: accountIds } }, select: { proposalId: true } });
+    const proposalIds = [...new Set(proposals.map(item => item.proposalId))];
+    await db.exchangeLeg.deleteMany({ where: { proposalId: { in: proposalIds } } });
+    await db.exchangeProposal.deleteMany({ where: { id: { in: proposalIds } } });
+    await db.reservation.deleteMany({ where: { listingId: { in: listingIds } } });
+    await db.matchNotification.deleteMany({ where: { listingId: { in: listingIds } } });
+    await db.wishlistItem.deleteMany({ where: { id: { in: wishes.map(item => item.id) } } });
+    await db.listing.deleteMany({ where: { id: { in: listingIds } } });
+    if (ids.entry) await db.curriculumEntry.delete({ where: { id: ids.entry.id } });
+    if (ids.discipline) await db.discipline.delete({ where: { id: ids.discipline.id } });
+    if (ids.plan) await db.curriculumPlan.delete({ where: { id: ids.plan.id } });
+    if (ids.program) await db.academicProgram.delete({ where: { id: ids.program.id } });
+    if (ids.faculty) await db.academicFaculty.delete({ where: { id: ids.faculty.id } });
+    await db.account.deleteMany({ where: { id: { in: accountIds } } });
+    await db.$disconnect();
+  }
+});

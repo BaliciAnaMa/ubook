@@ -12,12 +12,16 @@ import { AdminListingsController, ListingsController } from "./listings-controll
 import { Listings } from "./listings.js";
 import { ImageWriteGuard, ListingImagesController, ListingImageStorage } from "./listing-images.js";
 import { Reservations, ReservationsController } from "./reservations.js";
+import { Messages, MessagesController } from "./messages.js";
+import { Reports, ReportsController } from "./reports.js";
+import { Ratings, RatingsController } from "./ratings.js";
+import { Exchanges, ExchangesController } from "./exchanges.js";
 import { InvalidInput } from "./security.js";
 import { WishlistController, WishlistMatcher, WishlistService } from "./wishlist.js";
 
 @Module({
-  controllers: [ApiController, AcademicController, ListingsController, AdminListingsController, ListingImagesController, WishlistController, ReservationsController],
-  providers: [Auth, Database, Retention, AcademicService, Listings, ImageWriteGuard, ListingImageStorage, WishlistService, WishlistMatcher, Reservations, { provide: CONFIG, useFactory: loadConfig }],
+  controllers: [ApiController, AcademicController, ListingsController, AdminListingsController, ListingImagesController, WishlistController, ReservationsController, MessagesController, ReportsController, RatingsController, ExchangesController],
+  providers: [Auth, Database, Retention, AcademicService, Listings, ImageWriteGuard, ListingImageStorage, WishlistService, WishlistMatcher, Reservations, Messages, Reports, Ratings, Exchanges, { provide: CONFIG, useFactory: loadConfig }],
 })
 class AppModule {}
 

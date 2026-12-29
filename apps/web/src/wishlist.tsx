@@ -1,3 +1,5 @@
+import { MessageAlerts } from './messages';
+import { ExchangeAlerts } from './exchanges';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { catalogRequest } from './api';
@@ -76,6 +78,8 @@ export function NotificationsPage() {
   const data = result?.data;
   return <main className="wrapper stack" id="continut" tabIndex={-1}>
     <h1>Notificări</h1>
+    <ExchangeAlerts />
+    <MessageAlerts />
     {error && <p role="alert">{error}</p>}
     {data ? <>
       <p>Necitite: {data.unread}</p>
