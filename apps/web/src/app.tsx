@@ -128,7 +128,7 @@ export function Home({ authenticated }: { authenticated: boolean }) {
     <section className="editorial stack section" aria-labelledby="cum-functioneaza">
       <h2 id="cum-functioneaza">Cum funcționează?</h2>
       <ol className="steps">
-        <li><strong>Folosește adresa instituțională</strong><p>Primești un link de confirmare.</p></li>
+        <li><strong>Folosește adresa instituțională</strong><p>În beta, trimiterea linkului de confirmare este disponibilă adreselor autorizate pentru pilot.</p></li>
         <li><strong>Alege parola</strong><p>După confirmare îți finalizezi contul.</p></li>
         <li><strong>Intră în cont</strong><p>Autentifică-te cu adresa confirmată.</p></li>
       </ol>

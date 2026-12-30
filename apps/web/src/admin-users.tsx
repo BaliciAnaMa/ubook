@@ -7,9 +7,9 @@ import type { PageResult } from './catalog-api';
 type User = { id: string; email: string; role: 'STUDENT' | 'ADMINISTRATOR'; status: 'active' | 'pending' | 'suspended'; self: boolean };
 
 const statusLabels = {
-  active: { label: 'Activ', style: 'gift' },
-  pending: { label: 'Neverificat', style: 'exchange' },
-  suspended: { label: 'Suspendat', style: 'sale' },
+  active: { label: 'Activ', style: 'positive' },
+  pending: { label: 'Neverificat', style: 'pending' },
+  suspended: { label: 'Suspendat', style: 'closed' },
 };
 
 function ConfirmAccountChange({ target, cancel, saved }: { target: User; cancel: () => void; saved: (message: string) => void }) {
@@ -108,7 +108,7 @@ export function AdminUsersPage() {
           <tbody>{result.data.items.map(item => <tr key={item.id}>
             <th scope="row" className="admin-account-address">{item.email}</th>
             <td>{item.role === 'ADMINISTRATOR' ? 'Administrator' : 'Student'}</td>
-            <td><span className={'offer-tag ' + statusLabels[item.status].style}>{statusLabels[item.status].label}</span></td>
+            <td><span className="state-label" data-state={statusLabels[item.status].style}>{statusLabels[item.status].label}</span></td>
             <td>{item.self ? <span className="muted">Contul tău</span> : <button type="button" onClick={() => setTarget(item)}>
               {item.status === 'suspended' ? 'Reactivează' : 'Suspendă'}
             </button>}</td>

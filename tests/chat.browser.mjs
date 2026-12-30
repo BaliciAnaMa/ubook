@@ -62,6 +62,7 @@ test('Chatul se actualizează automat și păstrează conversația utilizabilă 
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
     await page.getByRole('link', { name: 'Înapoi la conversații' }).click();
     await page.waitForURL(value => value.pathname === '/mesaje' && value.searchParams.get('q') === 'fizică');
+    await inbox.waitFor({ state: 'visible' });
     assert.ok(await inbox.isVisible());
   } finally {
     await browser.close();
