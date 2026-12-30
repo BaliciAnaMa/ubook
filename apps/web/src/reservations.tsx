@@ -52,25 +52,35 @@ export function ReservationsPage() {
     } catch (issue) { setError(errorMessage(issue)); }
     finally { setBusy(false); }
   }
+  const groups = [
+    { title: 'Rezervări active', items: result?.data?.items.filter(item => item.status === 'ACTIVE') ?? [] },
+    { title: 'Istoric', items: result?.data?.items.filter(item => item.status !== 'ACTIVE') ?? [] },
+  ];
   return <main className="wrapper stack" id="continut" tabIndex={-1}>
     <h1>Rezervări</h1>
     <p>Stabiliți întâlnirea în campus. Confirmați predarea separat, după ce materialul a fost transmis.</p>
     {error && <p role="alert" className="notice error">{error}</p>}
-    {result?.data ? result.data.items.length ? <ul className="stack">{result.data.items.map(item => {
+    {result?.data ? groups.map(group => <section className="stack" key={group.title}>
+      <h2>{group.title}</h2>
+      {group.items.length ? <ul className="stack plain-list">{group.items.map(item => {
       const confirmed = item.role === 'OWNER' ? item.ownerConfirmed : item.borrowerConfirmed;
-      return <li key={item.id} className="card stack">
-        <h2>{item.title}</h2>
-        <p>{item.role === 'OWNER' ? 'Materialul tău' : 'Material solicitat'} · {names[item.status]}</p>
+      return <li key={item.id} className="card stack activity-card">
+        <div className="actions"><h3>{item.title}</h3><span className="state-label" data-state={item.status === 'ACTIVE' ? 'positive' : 'closed'}>{names[item.status]}</span></div>
+        <p>{item.role === 'OWNER' ? 'Materialul tău' : 'Material solicitat'}</p>
+        {(item.status === 'ACTIVE' || item.ownerConfirmed || item.borrowerConfirmed) && <p>
+          Predare {item.ownerConfirmed ? 'confirmată' : 'în așteptare'} · Primire {item.borrowerConfirmed ? 'confirmată' : 'în așteptare'}
+        </p>}
         {item.status === 'DELIVERED' && <RateParticipant reservationId={item.id} />}
         {item.status === 'ACTIVE' && <>
           <p>Termen: {formatDate.format(new Date(item.expiresAt))}</p>
-          <p>{confirmed ? 'Ai confirmat predarea.' : 'Confirmarea ta este în așteptare.'}</p>
+          <p>{confirmed ? 'Ai trimis confirmarea.' : 'Confirmarea ta este în așteptare.'}</p>
           <div className="actions">
-            {!confirmed && <button type="button" className="primary" disabled={busy} onClick={() => void change(item.id, 'confirm')}>Confirmă predarea</button>}
+            {!confirmed && <button type="button" className="primary" disabled={busy} onClick={() => void change(item.id, 'confirm')}>{item.role === 'OWNER' ? 'Confirmă predarea' : 'Confirmă primirea'}</button>}
             {!item.ownerConfirmed && !item.borrowerConfirmed && <button type="button" disabled={busy} onClick={() => void change(item.id, 'cancel')}>Anulează rezervarea</button>}
           </div>
         </>}
       </li>;
-    })}</ul> : <p className="card">Nu ai rezervări. <Link to="/materiale">Explorează materialele</Link></p> : <CatalogState result={result} />}
+    })}</ul> : <p className="muted">Nu ai rezervări în această secțiune.</p>}</section>) : <CatalogState result={result} />}
+    <Link to="/materiale">Explorează materialele</Link>
   </main>;
 }

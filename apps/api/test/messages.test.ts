@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { messageInput, messagesReadInput, messagePage } from "../src/messages.js";
+import { messageInput, messagesReadInput, messagePage, conversationSearch } from "../src/messages.js";
 
 const id = "e36387d2-cdea-491a-8598-7929285ed370";
 
@@ -21,4 +21,12 @@ test("Marcarea ca citit și paginarea acceptă numai formate finite", () => {
   assert.equal(messagePage("12"), 12);
   assert.throws(() => messagePage(["1", "2"]));
   assert.throws(() => messagePage("501"));
+});
+
+test("Căutarea în conversații acceptă expresii scurte și respinge parametrii ambigui", () => {
+  assert.equal(conversationSearch(undefined), "");
+  assert.equal(conversationSearch("  Material   disponibil "), "Material disponibil");
+  assert.throws(() => conversationSearch(["unu", "doi"]));
+  assert.throws(() => conversationSearch("a".repeat(121)));
+  assert.throws(() => conversationSearch("a\u0000b"));
 });

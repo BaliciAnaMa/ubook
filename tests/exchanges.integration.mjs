@@ -44,6 +44,9 @@ test('MySQL propune un ciclu cu trei materiale, serializează acordurile și eli
     assert.equal(proposal.participants, 3);
     assert.equal(proposal.give, 'Material 0');
     assert.equal(proposal.receive, 'Material 2');
+    assert.equal(proposal.materials[proposal.current], proposal.give);
+    assert.equal(proposal.materials[(proposal.current + 2) % 3], proposal.receive);
+    assert.equal((await exchanges.list(users[0])).totalPending, 1);
     assert.deepEqual(await proposed(users[3]), []);
     await assert.rejects(exchanges.transition(users[3], proposal.id, 'accept'), hasStatus(404));
     await assert.rejects(reservations.create(materials[0].id, users[3]), hasStatus(409));

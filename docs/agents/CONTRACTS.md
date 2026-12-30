@@ -29,7 +29,7 @@
 
 ### C-002 · Citirea autorizată a panoului administrativ
 - **Status:** approved
-- **Provider:** `apps/api/src/controller.ts` furnizează rezumatul și jurnalul paginat după verificarea sesiunii și a rolului Administrator.
+- **Provider:** `apps/api/src/controller.ts` furnizează rezumatul și jurnalul paginat după verificarea sesiunii și a rolului Administrator. Jurnalul detaliat adaugă autorul și entitatea prin identificatori, plus motivul.
 - **Consumers:** `apps/web/src/api.ts` și `apps/web/src/admin.tsx`.
 - **Interface:** [API.md](../../API.md) documentează datele și răspunsurile de autorizare.
 - **Evidence:** D-003, D-025 și aprobarea conectării incrementale a panoului.
@@ -59,8 +59,8 @@
 - **Status:** approved
 - **Provider:** `apps/api/src/messages.ts`.
 - **Consumers:** `apps/web/src/messages.tsx` și integrarea MySQL pentru mesaje.
-- **Interface:** [Conversații, raportări și evaluări](../../API.md#conversații-raportări-și-evaluări).
-- **Evidence:** P64, autorizarea participanților și testul pe MySQL.
+- **Interface:** [Conversații, raportări și evaluări](../../API.md#conversații-raportări-și-evaluări). Revizuirea beta păstrează rutele existente și adaugă căutarea, pseudonimul de conversație, previzualizarea ultimului mesaj și totalul necitit.
+- **Evidence:** P64, autorizarea participanților, proba MySQL și verificarea actualizării automate în Chromium.
 
 ### C-007 · Raportarea și soluționarea auditată
 - **Status:** approved
@@ -89,6 +89,13 @@
 - **Consumers:** `apps/web/src/admin-settings.tsx`, `apps/api/src/reservations.ts`, `apps/api/src/exchanges.ts`.
 - **Interface:** [Configurări administrative](../../API.md#configurări-administrative).
 - **Evidence:** D-020, D-021 și aprobarea configurării din zona Administrator. Testul de integrare verifică efectul la crearea operațiunilor noi.
+
+### C-011 · Suspendarea și reactivarea conturilor
+- **Status:** approved
+- **Provider:** `apps/api/src/admin-users.ts` furnizează listarea filtrată și schimbarea auditată a stării după verificarea rolului și a cererii CSRF. Modificările care afectează accesul de Administrator se serializează cu operațiile CLI.
+- **Consumers:** `apps/web/src/admin-users.tsx` și `tests/admin-users.integration.mjs`.
+- **Interface:** [API.md](../../API.md) consemnează răspunsurile, filtrele, protecția ultimului Administrator și revocarea sesiunilor.
+- **Evidence:** D-003, D-025 și aprobarea explicită a administrării conturilor pentru beta.
 
 ## Consumed
 

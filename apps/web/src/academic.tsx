@@ -193,7 +193,7 @@ export function DisciplineList({ admin = false }: { admin?: boolean }) {
         {program && !result?.data?.programs.some(item => item.code === program) && <option value={program}>{program}</option>}
         {result?.data?.programs.map(item => <option key={item.code} value={item.code}>{item.name}</option>)}
       </select></label>
-      <label className="field">An de studiu<input name="year" type="number" min={1} max={12} defaultValue={year} /></label>
+      <label className="field">An de studiu<select name="year" defaultValue={year}><option value="">Toți anii</option>{Array.from({ length: 12 }, (_, index) => <option key={index + 1} value={index + 1}>Anul {index + 1}</option>)}</select></label>
       <label className="field">Semestru<select name="semester" defaultValue={semester}><option value="">Ambele semestre</option><option value="1">Semestrul 1</option><option value="2">Semestrul 2</option></select></label>
       <button className="primary" type="submit">Caută</button>
     </form>

@@ -50,6 +50,7 @@ export function AdminReports() {
   const [version, setVersion] = useState(0);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [selectedId, setSelectedId] = useState<string>();
   const page = query.get('page') ?? '1';
   const status = query.get('status') ?? '';
   const result = useCatalog<PageResult<Report>>(catalogPath('admin/reports', { status, page }), version);
@@ -70,9 +71,16 @@ export function AdminReports() {
     </select></label>
     {error && <p role="alert">{error}</p>}
     {result?.data ? <>
-      {result.data.items.length ? <ul className="stack">{result.data.items.map(item => <li className="card stack" key={item.id}>
+      {result.data.items.length ? <div className="card admin-table-scroll" role="region" aria-label="Tabelul raportărilor" tabIndex={0}>
+        <table className="admin-table"><thead><tr><th scope="col">Anunț</th><th scope="col">Țintă</th><th scope="col">Stare</th><th scope="col">Acțiuni</th></tr></thead>
+          <tbody>{result.data.items.map(item => <tr key={item.id}>
+            <th scope="row">{item.listing.title}</th><td>{targets[item.target]}</td><td><span className="state-label">{states[item.status]}</span></td>
+            <td><button type="button" aria-expanded={selectedId === item.id} onClick={() => setSelectedId(selectedId === item.id ? undefined : item.id)}>Detalii</button></td>
+          </tr>)}</tbody>
+        </table>
+      </div> : <p>Nu există raportări în această stare.</p>}
+      {result.data.items.filter(item => item.id === selectedId).map(item => <section className="card stack" key={item.id} aria-label="Detaliile raportării">
         <h2>{item.listing.title}</h2>
-        <p>{targets[item.target]} · {states[item.status]}</p>
         <p>{item.reason}</p>
         {item.evidence && <blockquote>{item.evidence.text}</blockquote>}
         {item.resolution && <p>{item.resolution}</p>}
@@ -81,7 +89,7 @@ export function AdminReports() {
           <label className="field">Motivul soluției<input name="resolution" required maxLength={255} /></label>
           <div><button type="submit" disabled={busy}>Salvează soluția</button></div>
         </form>}
-      </li>)}</ul> : <p>Nu există raportări în această stare.</p>}
+      </section>)}
       <Pagination result={result.data} change={next => setQuery({ status, page: String(next) })} />
     </> : <CatalogState result={result} />}
   </section>;

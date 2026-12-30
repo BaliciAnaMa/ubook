@@ -1,7 +1,12 @@
 export type Session = { email: string; role: 'STUDENT' | 'ADMINISTRATOR' };
 export type AdminActivity = { id: string; actiune: string; data: string };
 export type AdminDashboard = { utilizatori: number; activitate: AdminActivity[] };
-export type AdminAudit = { intrari: AdminActivity[]; total: number; pagina: number; pagini: number };
+export type AdminAuditEntry = AdminActivity & {
+  actor: { id: string | null };
+  entitate: { tip: 'RAPORTARE' | 'ANUNT' | 'CONFIGURARI' | 'CATALOG' | 'CONT'; id: string | null };
+  motiv: string;
+};
+export type AdminAudit = { intrari: AdminAuditEntry[]; total: number; pagina: number; pagini: number };
 
 export class ApiError extends Error {
   readonly status: number;

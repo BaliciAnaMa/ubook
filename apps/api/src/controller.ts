@@ -10,11 +10,24 @@ const csrfCookie = "ubook_csrf";
 const setupCookie = "ubook_setup";
 const queued = { message: "Dacă adresa poate fi confirmată, vei primi un mesaj cu instrucțiuni." };
 const auditSelect = { id: true, action: true, createdAt: true } as const;
+const auditDetails = { ...auditSelect, accountId: true, listingId: true, reportId: true, actor: true, reason: true } as const;
 const auditOrder = [{ createdAt: "desc" }, { id: "desc" }] as const;
 const auditPageSize = 10;
 
 function auditEntry(entry: { id: string; action: string; createdAt: Date }) {
   return { id: entry.id, actiune: entry.action, data: entry.createdAt.toISOString() };
+}
+
+function auditDetail(entry: Parameters<typeof auditEntry>[0] & {
+  accountId: string; listingId: string | null; reportId: string | null; actor: string; reason: string;
+}) {
+  const actorId = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(entry.actor) ? entry.actor : null;
+  const entitate = entry.reportId ? { tip: "RAPORTARE", id: entry.reportId }
+    : entry.listingId ? { tip: "ANUNT", id: entry.listingId }
+      : entry.action === "ACTUALIZARE_CONFIGURARI" ? { tip: "CONFIGURARI", id: null }
+        : ["IMPORT_PROGRAMA", "ACTIVARE_DISCIPLINA", "DEZACTIVARE_DISCIPLINA"].includes(entry.action)
+          ? { tip: "CATALOG", id: null } : { tip: "CONT", id: entry.accountId };
+  return { ...auditEntry(entry), actor: { id: actorId }, entitate, motiv: entry.reason };
 }
 
 function cookie(request: Request, name: string) {
@@ -168,10 +181,10 @@ export class ApiController {
     const [total, intrari] = await db.$transaction([
       db.administrativeAction.count({ where }),
       db.administrativeAction.findMany({
-        where, orderBy: [...auditOrder], skip: (pagina - 1) * auditPageSize, take: auditPageSize, select: auditSelect,
+        where, orderBy: [...auditOrder], skip: (pagina - 1) * auditPageSize, take: auditPageSize, select: auditDetails,
       }),
     ]);
-    return { intrari: intrari.map(auditEntry), total, pagina, pagini: Math.ceil(total / auditPageSize) };
+    return { intrari: intrari.map(auditDetail), total, pagina, pagini: Math.ceil(total / auditPageSize) };
   }
 
   @Get("health")

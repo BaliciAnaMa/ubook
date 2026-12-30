@@ -26,7 +26,9 @@ function SettingsForm({ settings }: { settings: Settings }) {
       setBusy(false);
     }
   }
+  const days = new Intl.NumberFormat('ro-RO', { maximumFractionDigits: 2 });
   return <form className="card admin-card stack" onSubmit={save}>
+    <p>Duratele salvate: {days.format(settings.reservationHours / 24)} zile pentru rezervări și {days.format(settings.exchangeConfirmationHours / 24)} zile pentru propunerile de schimb.</p>
     <p>Valorile se aplică rezervărilor și propunerilor create după salvare. Termenele deja stabilite rămân valabile.</p>
     <label className="field">Durata rezervării (ore)
       <input type="number" name="reservationHours" min={1} max={720} step={1} defaultValue={settings.reservationHours} required />

@@ -31,6 +31,7 @@ function output(row: Proposal, ownerId: string) {
   const mine = row.legs[index];
   const incoming = row.legs[(index + row.legs.length - 1) % row.legs.length];
   return {
+    materials: row.legs.map(leg => leg.listing.title), current: index,
     id: row.id, status: row.status === "PENDING" && row.expiresAt <= new Date() ? "EXPIRED" : row.status,
     expiresAt: row.expiresAt, participants: row.legs.length,
     confirmed: row.legs.filter(leg => leg.acceptedAt).length,
@@ -121,10 +122,14 @@ export class Exchanges implements OnApplicationBootstrap, OnModuleDestroy {
 
   async list(viewer: ListingViewer) {
     const ownerId = await this.student(viewer);
-    const rows = await this.database.client.exchangeProposal.findMany({
-      where: { legs: { some: { ownerId } } }, include, orderBy: { createdAt: "desc" }, take: 100,
-    });
-    return { items: rows.map(row => output(row, ownerId)) };
+    const db = this.database.client;
+    const where = { legs: { some: { ownerId } } };
+    const pending = { status: "PENDING" as const, expiresAt: { gt: new Date() } };
+    const [rows, totalPending] = await db.$transaction([
+      db.exchangeProposal.findMany({ where, include, orderBy: { createdAt: "desc" }, take: 100 }),
+      db.exchangeProposal.count({ where: { ...where, ...pending } }),
+    ]);
+    return { items: rows.map(row => output(row, ownerId)), totalPending };
   }
 
   async transition(viewer: ListingViewer, raw: string, action: string) {

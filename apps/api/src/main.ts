@@ -6,6 +6,7 @@ import type { NextFunction, Request, Response } from "express";
 import { Auth } from "./auth.js";
 import { CONFIG, loadConfig } from "./config.js";
 import { ApiController } from "./controller.js";
+import { AdminUsers, AdminUsersController } from "./admin-users.js";
 import { Database } from "./database.js";
 import { Retention } from "./retention.js";
 import { AcademicController, AcademicService } from "./academic.js";
@@ -21,8 +22,8 @@ import { InvalidInput } from "./security.js";
 import { WishlistController, WishlistMatcher, WishlistService } from "./wishlist.js";
 
 @Module({
-  controllers: [ApiController, AcademicController, ListingsController, AdminListingsController, ListingImagesController, WishlistController, ReservationsController, MessagesController, ReportsController, RatingsController, ExchangesController, PlatformSettingsController],
-  providers: [Auth, Database, Retention, AcademicService, Listings, ImageWriteGuard, ListingImageStorage, WishlistService, WishlistMatcher, Reservations, Messages, Reports, Ratings, Exchanges, PlatformSettings, { provide: CONFIG, useFactory: loadConfig }],
+  controllers: [ApiController, AcademicController, ListingsController, AdminListingsController, AdminUsersController, ListingImagesController, WishlistController, ReservationsController, MessagesController, ReportsController, RatingsController, ExchangesController, PlatformSettingsController],
+  providers: [Auth, Database, Retention, AcademicService, AdminUsers, Listings, ImageWriteGuard, ListingImageStorage, WishlistService, WishlistMatcher, Reservations, Messages, Reports, Ratings, Exchanges, PlatformSettings, { provide: CONFIG, useFactory: loadConfig }],
 })
 class AppModule {}
 

@@ -41,6 +41,7 @@ test('MySQL serializează rezervările, eliberează la expirare și cere ambele 
     await assert.rejects(reservations.transition(initial.id, 'confirm', other), hasStatus(404));
     await assert.rejects(catalog.withdraw(id, owner), hasStatus(409));
     assert.equal((await catalog.detail(id, winner)).reserved, true);
+    assert.equal((await reservations.list(winner)).totalActive, 1);
 
     await db.reservation.update({ where: { id: initial.id }, data: { expiresAt: new Date(0) } });
     assert.equal((await reservations.list(winner)).items[0].status, 'EXPIRED');

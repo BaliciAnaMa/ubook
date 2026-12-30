@@ -72,9 +72,20 @@ export function ListingList({ view = 'public' }: { view?: View }) {
   const endpoint = view === 'public' ? 'listings' : view === 'mine' ? 'listings/mine' : 'admin/listings';
   const apiFilters = Object.fromEntries(Object.entries(filters).filter(([key]) => key !== 'min' && key !== 'max'));
   const result = useCatalog<PageResult<Listing>>(catalogPath(endpoint, { ...apiFilters, ...prices, page }), version);
+  const ready = Boolean(result?.data);
+  useEffect(() => {
+    if (!ready) return;
+    try {
+      const saved: { path?: string; top?: number } = JSON.parse(sessionStorage.getItem('ubook-catalog-position') ?? '{}');
+      if (saved.path !== pathname + search || !Number.isFinite(saved.top)) return;
+      sessionStorage.removeItem('ubook-catalog-position');
+      const frame = requestAnimationFrame(() => window.scrollTo(0, saved.top ?? 0));
+      return () => cancelAnimationFrame(frame);
+    } catch { /* Unele browsere limitează spațiul local pentru starea paginii. */ }
+  }, [ready, pathname, search]);
   return <div className="stack">
     {view === 'mine' && <div><Link className="button primary" to="/materiale/publica" state={{ returnTo: pathname + search }}>Publică un anunț</Link></div>}
-    <form key={JSON.stringify(filters)} className="card catalog-filters" onSubmit={event => {
+    <form key={JSON.stringify(filters)} className="card stack catalog-filter-panel" onSubmit={event => {
       event.preventDefault();
       const values = Object.fromEntries([...new FormData(event.currentTarget)].map(([key, value]) => [key, String(value).trim()]).filter(([, value]) => value));
       try {
@@ -85,6 +96,14 @@ export function ListingList({ view = 'public' }: { view?: View }) {
         setQuery(values);
       } catch (error) { setFilterError(errorMessage(error)); }
     }}>
+      <div className="catalog-filters">
+      <label className="field">Caută materiale<input name="q" type="search" maxLength={120} defaultValue={filters.q} /></label>
+      <label className="field">Tipul ofertei<select name="kind" defaultValue={filters.kind}><option value="">Toate tipurile</option><Options labels={offerNames} /></select></label>
+      <label className="field">Categorie<select name="category" defaultValue={filters.category}><option value="">Toate categoriile</option><Options labels={categoryNames} /></select></label>
+      </div>
+      <details open={['entryId', 'programCode', 'condition', 'status', 'year', 'semester', 'min', 'max', 'sort'].some(key => filters[key]) || undefined}>
+      <summary>Filtre avansate</summary>
+      <div className="catalog-filters">
       <label className="field">Găsește o disciplină<input type="search" value={disciplineSearch} maxLength={120} onChange={event => setDisciplineSearch(event.target.value)} /></label>
       <label className="field">Disciplină<select name="entryId" defaultValue={filters.entryId}>
         <option value="">Toate disciplinele</option>
@@ -96,22 +115,20 @@ export function ListingList({ view = 'public' }: { view?: View }) {
         {filters.programCode && !programs?.data?.programs.some(program => program.code === filters.programCode) && <option value={filters.programCode}>{filters.programCode}</option>}
         {programs?.data?.programs.map(program => <option key={program.code} value={program.code}>{program.name}</option>)}
       </select></label>
-      <label className="field">Caută materiale<input name="q" type="search" maxLength={120} defaultValue={filters.q} /></label>
-      <label className="field">Tipul ofertei<select name="kind" defaultValue={filters.kind}><option value="">Toate tipurile</option><Options labels={offerNames} /></select></label>
       <label className="field">Stare material<select name="condition" defaultValue={filters.condition}><option value="">Toate stările</option><Options labels={conditionNames} /></select></label>
       {view !== 'public' && <label className="field">Stare anunț<select name="status" defaultValue={filters.status}><option value="">Toate stările</option><Options labels={statusNames} /></select></label>}
       <label className="field">An de studiu<select name="year" defaultValue={filters.year}><option value="">Toți anii</option>
         {years.map(year => <option value={year} key={year}>Anul {year}</option>)}
       </select></label>
-      <label className="field">Categorie<select name="category" defaultValue={filters.category}><option value="">Toate categoriile</option><Options labels={categoryNames} /></select></label>
       <label className="field">Preț minim (lei)<input name="min" inputMode="decimal" defaultValue={filters.min} /></label>
       <label className="field">Preț maxim (lei)<input name="max" inputMode="decimal" defaultValue={filters.max} /></label>
       <label className="field">Semestru<select name="semester" defaultValue={filters.semester}><option value="">Ambele semestre</option><option value="1">Semestrul 1</option><option value="2">Semestrul 2</option></select></label>
       <label className="field">Sortare<select name="sort" defaultValue={filters.sort || 'newest'}>
         <option value="newest">Cele mai recente</option><option value="price-asc">Preț crescător</option><option value="price-desc">Preț descrescător</option>
       </select></label>
-      <button className="primary" type="submit">Caută</button>
-      {(query.size > 0 || disciplineSearch || filterError) && <button type="button" onClick={() => { setFilterError(''); setDisciplineSearch(''); setQuery({}); }}>Resetează filtrele</button>}
+      </div></details>
+      <div className="actions"><button className="primary" type="submit">Caută</button>
+      {(query.size > 0 || disciplineSearch || filterError) && <button type="button" onClick={() => { setFilterError(''); setDisciplineSearch(''); setQuery({}); }}>Resetează filtrele</button>}</div>
     </form>
     {(filterError || invalidPrices) && <p role="alert" className="notice error">{filterError || invalidPrices}</p>}
     {invalidPrices ? null : result?.data ? <>
@@ -131,14 +148,22 @@ export function ListingDetail({ canReserve = false }: { canReserve?: boolean }) 
   const item = result?.data;
   const { state } = useLocation();
   const returnTo = catalogReturn(state, '/materiale');
+  const [photoId, setPhotoId] = useState<string>();
+  const photo = item?.images.find(picture => picture.id === photoId) ?? item?.images[0];
   return <main className="wrapper stack" id="continut" tabIndex={-1}>
     <Link to={returnTo}>Înapoi la listă</Link>
     {item ? <div className="catalog-detail">
       <section className="stack">
-        {item.images?.length ? item.images.map((picture, index) => <img key={picture.id} src={picture.url} alt={'Fotografia ' + (index + 1) + ' pentru ' + item.title} />) : <p className="card muted">Anunțul nu are fotografii.</p>}
+        {photo ? <>
+          <img src={photo.url} alt={'Fotografia pentru ' + item.title} />
+          {item.images.length > 1 && <div className="actions gallery-thumbs" aria-label="Fotografii disponibile">{item.images.map((picture, index) =>
+            <button key={picture.id} type="button" aria-label={'Arată fotografia ' + (index + 1)} aria-pressed={photo.id === picture.id} onClick={() => setPhotoId(picture.id)}>
+              <img src={picture.url} alt="" loading="lazy" />
+            </button>)}</div>}
+        </> : <p className="card muted">Anunțul nu are fotografii.</p>}
       </section>
       <section className="card stack">
-        <div className="actions"><span className={'offer-tag ' + item.kind.toLowerCase()}>{offerNames[item.kind]}</span><span>{item.reserved ? 'Rezervat' : statusNames[item.status]}</span></div>
+        <div className="actions"><span className={'offer-tag ' + item.kind.toLowerCase()}>{offerNames[item.kind]}</span><span className="state-label">{item.reserved ? 'Rezervat' : statusNames[item.status]}</span></div>
         <h1>{item.title}</h1>
         {[item.author, item.edition].filter(Boolean).length > 0 && <p>{[item.author, item.edition].filter(Boolean).join(' · ')}</p>}
         <p>{categoryNames[item.category]} · {conditionNames[item.condition]}</p>

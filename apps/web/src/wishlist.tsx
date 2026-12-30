@@ -3,14 +3,17 @@ import { ExchangeAlerts } from './exchanges';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { catalogRequest } from './api';
+import { catalogPath, type DisciplinePage } from './catalog-api';
 import { CatalogState, errorMessage, useCatalog } from './catalog-ui';
 
 type Wish = { id: string; entryId: string; keyword: string; discipline: { id: string; name: string } };
 type Notice = { id: string; listingId: string; title: string | null; available: boolean; readAt: string | null };
 type Notices = { items: Notice[]; total: number; pageSize: number; unread: number };
 
-export function WishEditor({ entryId }: { entryId: string }) {
+export function WishEditor({ entryId, onSaved }: { entryId?: string; onSaved?: () => void }) {
   const [message, setMessage] = useState('');
+  const [search, setSearch] = useState('');
+  const disciplines = useCatalog<DisciplinePage>(entryId ? '' : catalogPath('disciplines', { q: search }));
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -18,8 +21,10 @@ export function WishEditor({ entryId }: { entryId: string }) {
     setBusy(true);
     setMessage('');
     try {
-      const keyword = String(new FormData(event.currentTarget).get('keyword') ?? '').trim();
-      await catalogRequest('wishlist', 'POST', { entryId, keyword });
+      const data = new FormData(event.currentTarget);
+      const keyword = String(data.get('keyword') ?? '').trim();
+      await catalogRequest('wishlist', 'POST', { entryId: entryId ?? data.get('entryId'), keyword });
+      onSaved?.();
       setFailed(false);
       setMessage('Dorința a fost salvată.');
     } catch (error) {
@@ -30,8 +35,15 @@ export function WishEditor({ entryId }: { entryId: string }) {
     }
   }
   return <form className="card stack" onSubmit={save}>
-    <h2>Lista de dorințe</h2>
-    <label className="field">Cuvânt cheie (opțional)<input name="keyword" maxLength={120} /></label>
+    {entryId && <h2>Lista de dorințe</h2>}
+    {!entryId && <>
+      <label className="field">Caută disciplina<input type="search" maxLength={120} value={search} onChange={event => setSearch(event.target.value)} /></label>
+      <label className="field">Disciplină<select name="entryId" required defaultValue=""><option value="">Alege disciplina</option>
+        {disciplines?.data?.items.map(item => <option value={item.id} key={item.id}>{item.name} · {item.programCode} · {item.academicYear}</option>)}
+      </select></label>
+      {disciplines?.data ? !disciplines.data.items.length && <p className="muted">Nu există discipline pentru căutarea curentă.</p> : <CatalogState result={disciplines} />}
+    </>}
+    <label className="field">Titlul sau cuvintele-cheie ale materialului (opțional)<input name="keyword" maxLength={120} /></label>
     <div><button type="submit" disabled={busy}>Adaugă o dorință</button></div>
     {message && <p role={failed ? 'alert' : 'status'}>{message}</p>}
   </form>;
@@ -53,9 +65,10 @@ export function WishlistPage() {
   }
   return <main className="wrapper stack" id="continut" tabIndex={-1}>
     <h1>Lista de dorințe</h1>
-    <Link to="/discipline">Alege o disciplină</Link>
+    <details><summary className="button">Adaugă o dorință</summary><WishEditor onSaved={() => setVersion(value => value + 1)} /></details>
+    <Link to="/notificari">Vezi potrivirile din notificări</Link>
     {error && <p role="alert">{error}</p>}
-    {result?.data ? result.data.items.length ? <ul className="stack">{result.data.items.map(item => <li className="card stack" key={item.id}>
+    {result?.data ? result.data.items.length ? <ul className="stack">{result.data.items.map(item => <li className="card stack activity-card" key={item.id}>
       <Link to={'/discipline/' + item.entryId}>{item.discipline.name}</Link>
       {item.keyword && <p>{item.keyword}</p>}
       <div><button type="button" disabled={busy} onClick={() => void remove(item.id)}>Elimină dorința</button></div>
@@ -83,7 +96,7 @@ export function NotificationsPage() {
     {error && <p role="alert">{error}</p>}
     {data ? <>
       <p>Necitite: {data.unread}</p>
-      {data.items.length ? <ul className="stack">{data.items.map(item => <li className="card stack" key={item.id}>
+      {data.items.length ? <ul className="stack">{data.items.map(item => <li className="card stack activity-card" key={item.id}>
         {item.available ? <Link to={'/materiale/' + item.listingId}>{item.title}</Link> : <p>Anunț indisponibil</p>}
         {!item.readAt && <div><button type="button" onClick={() => void read(item.id)}>Marchează ca citită</button></div>}
       </li>)}</ul> : <p>Nu ai notificări în această pagină.</p>}

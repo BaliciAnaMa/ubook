@@ -56,11 +56,16 @@ export class Reservations {
   async list(viewer: ListingViewer) {
     const db = this.database.client;
     const accountId = await student(db, viewer);
-    const rows = await db.reservation.findMany({
-      where: { OR: [{ borrowerId: accountId }, { listing: { ownerId: accountId } }] },
-      include, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 100,
-    });
-    return { items: rows.map(row => display(row, accountId)) };
+    const now = new Date();
+    const where = { OR: [{ borrowerId: accountId }, { listing: { ownerId: accountId } }] };
+    const [active, totalActive, history] = await db.$transaction([
+      db.reservation.findMany({ where: { ...where, status: "ACTIVE", expiresAt: { gt: now } },
+        include, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 100 }),
+      db.reservation.count({ where: { ...where, status: "ACTIVE", expiresAt: { gt: now } } }),
+      db.reservation.findMany({ where: { ...where, AND: [{ OR: [{ status: { not: "ACTIVE" } }, { expiresAt: { lte: now } }] }] },
+        include, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 100 }),
+    ]);
+    return { items: [...active, ...history].map(row => display(row, accountId)), totalActive };
   }
 
   async create(inputId: unknown, viewer: ListingViewer) {

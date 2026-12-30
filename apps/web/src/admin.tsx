@@ -1,9 +1,10 @@
 import { AdminSettings } from './admin-settings';
 import { AdminReports } from './reports';
+import { AdminUsersPage } from './admin-users';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useMatch } from 'react-router-dom';
 import { ArrowRight, BookOpen, ChevronLeft, ChevronRight, ClipboardList, Flag, LayoutGrid, ListFilter, Menu, Settings2, Tag, UserRound, Users } from 'lucide-react';
-import { adminApi, ApiError, type AdminActivity, type AdminAudit, type AdminDashboard, type Session } from './api';
+import { adminApi, ApiError, type AdminActivity, type AdminAudit, type AdminAuditEntry, type AdminDashboard, type Session } from './api';
 import { DisciplineList } from './academic';
 import { ListingList } from './catalog';
 import { useCatalog } from './catalog-ui';
@@ -33,7 +34,11 @@ const actions = new Map([
   ['CREARE_ADMINISTRATOR', 'Creare cont Administrator'],
   ['RECUPERARE_ADMINISTRATOR', 'Recuperare acces Administrator'],
   ['REVOCARE_ROL_ADMINISTRATOR', 'Revocare rol Administrator'],
+  ['SUSPENDARE_CONT', 'Suspendare cont'],
+  ['REACTIVARE_CONT', 'Reactivare cont'],
 ]);
+
+const entityLabels = { RAPORTARE: 'Raportare', ANUNT: 'Anunț', CONFIGURARI: 'Configurări', CATALOG: 'Catalog', CONT: 'Cont' } as const;
 
 function sectionPath(slug: string) {
   return slug ? rootPath + '/' + slug : rootPath;
@@ -52,14 +57,19 @@ const dateTime = new Intl.DateTimeFormat('ro-RO', {
   timeZone: 'Europe/Bucharest',
 });
 
-function ActivityTable({ rows }: { rows: AdminActivity[] }) {
+function ActivityTable({ rows, detailed = false }: { rows: (AdminActivity | AdminAuditEntry)[]; detailed?: boolean }) {
   if (!rows.length) return <p className="muted">Nu există acțiuni pentru selecția curentă.</p>;
 
   return <div className="admin-table-scroll">
     <table className="admin-table" aria-label="Acțiuni administrative">
-      <thead><tr><th scope="col">Acțiune</th><th scope="col">Data și ora</th></tr></thead>
+      <thead><tr><th scope="col">Acțiune</th>{detailed && <><th scope="col">Autor</th><th scope="col">Entitate</th><th scope="col">Motiv</th></>}<th scope="col">Data și ora</th></tr></thead>
       <tbody>{rows.map(row => <tr key={row.id}>
         <td>{actions.get(row.actiune) ?? 'Acțiune administrativă'}</td>
+        {detailed && 'actor' in row && <>
+          <td title={row.actor.id ?? undefined}>{row.actor.id ? 'Administrator #' + row.actor.id.slice(0, 8) : 'Operator CLI'}</td>
+          <td title={row.entitate.id ?? undefined}>{entityLabels[row.entitate.tip]}{row.entitate.id ? ' #' + row.entitate.id.slice(0, 8) : ''}</td>
+          <td>{row.motiv}</td>
+        </>}
         <td><time dateTime={row.data}>{dateTime.format(new Date(row.data))}</time></td>
       </tr>)}</tbody>
     </table>
@@ -147,7 +157,7 @@ function AdminAuditPage() {
     </div>
     {error ? <p role="alert" className="error">{error}</p> :
       data ? <>
-        <ActivityTable rows={data.intrari} />
+        <ActivityTable rows={data.intrari} detailed />
         {data.pagini > 1 && <nav className="admin-pagination" aria-label="Paginarea jurnalului">
           <button type="button" disabled={page <= 1} onClick={() => { resetResults(); setPage(page - 1); }}>
             <ChevronLeft aria-hidden="true" size={17} /> Anterioară
@@ -187,7 +197,7 @@ export function AdminPanel({ session }: { session: Session }) {
       {profile ? <section className="card admin-card account-profile stack" aria-label="Datele contului administrativ">
         <dl><div><dt>Adresă de e-mail</dt><dd>{session.email}</dd></div><div><dt>Rol</dt><dd>Administrator</dd></div></dl>
       </section> : section?.slug === '' ? <AdminOverview /> : section?.slug === 'jurnal' ? <AdminAuditPage /> :
-        section?.slug === 'configurari' ? <AdminSettings /> : section?.slug === 'raportari' ? <AdminReports /> : section?.slug === 'discipline' ? <DisciplineList admin /> : section?.slug === 'anunturi' ? <ListingList view="admin" /> :
+        section?.slug === 'utilizatori' ? <AdminUsersPage /> : section?.slug === 'configurari' ? <AdminSettings /> : section?.slug === 'raportari' ? <AdminReports /> : section?.slug === 'discipline' ? <DisciplineList admin /> : section?.slug === 'anunturi' ? <ListingList view="admin" /> :
         <p className="card muted">{section ? 'Această secțiune nu este încă disponibilă.' : 'Secțiunea administrativă nu există.'}</p>}
     </main>
   </div>;

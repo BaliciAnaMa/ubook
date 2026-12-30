@@ -12,7 +12,7 @@ import { StudentDashboard, StudentLayout, StudentProfile } from './student';
 import { NotificationsPage, WishlistPage } from './wishlist';
 import { confirmationToken, emailError, passwordError } from './validare';
 import campus from './assets/campus.svg';
-import cycle from './assets/ciclu.svg';
+import { CycleDiagram } from './cycle-diagram';
 import logoLight from './assets/sigla-compacta-light.svg';
 import logoDark from './assets/sigla-compacta-dark.svg';
 import fullLight from './assets/sigla-completa-light.svg';
@@ -94,10 +94,11 @@ function Header({ session, onLogout }: { session?: Session; onLogout: () => Prom
 }
 
 function Footer({ authenticated }: { authenticated: boolean }) {
-  return <footer><div className="wrapper footer-grid">
-    <div><Brand complete /></div>
-    <p>Proiect studențesc realizat în cadrul disciplinei Tehnologii Web II, Facultatea de Inginerie, ULBS.</p>
-    <nav aria-label="Navigare în subsolul paginii"><Link to="/">Acasă</Link> · <Link to={authenticated ? "/cont" : "/autentificare"}>{authenticated ? "Contul meu" : "Autentificare"}</Link></nav>
+  return <footer><div className="wrapper footer-beta">
+    <div className="stack"><Brand complete /><p>Bursa studențească de cărți și materiale de studiu.</p></div>
+    <div className="stack"><h2>Utilizare</h2><p>Explorează, oferă sau schimbă materiale cu alți studenți. Predarea are loc în campus.</p>
+      <nav className="actions" aria-label="Navigare în subsol"><Link to="/">Acasă</Link><Link to={authenticated ? "/cont" : "/autentificare"}>{authenticated ? "Contul meu" : "Autentificare"}</Link></nav></div>
+    <div className="stack"><h2>Confidențialitate</h2><p>Adresa instituțională servește la verificarea contului. Datele de contact nu apar în anunțuri.</p><small>© UBook</small></div>
   </div></footer>;
 }
 
@@ -134,7 +135,7 @@ export function Home({ authenticated }: { authenticated: boolean }) {
     </section>
     <section className="editorial hero">
       <div className="stack"><p className="eyebrow">Schimburi în campus</p><h2>Schimburi inteligente între studenți</h2><p>Doi sau trei colegi își pot transmite materialele astfel încât fiecare să primească ceea ce caută. Schimbul are loc doar dacă toți participanții sunt de acord.</p></div>
-      <img className="cycle-art" src={cycle} alt="Trei studenți își transmit materialele pe rând, formând un cerc." />
+      <CycleDiagram />
     </section>
   </main>;
 }
@@ -404,7 +405,10 @@ export function App() {
       });
     }
     const changed = (event: StorageEvent) => {
-      if (event.key === sessionChangeKey) refresh();
+      if (event.key === sessionChangeKey) {
+        setSession(undefined);
+        refresh();
+      }
     };
     refresh();
     window.addEventListener('storage', changed);
@@ -443,7 +447,7 @@ export function App() {
     if (session === null) return <Navigate to="/autentificare" replace />;
     if (!session) return <main className="wrapper" id="continut" tabIndex={-1}><p role="status">Se verifică sesiunea…</p></main>;
     if (studentOnly && session.role !== 'STUDENT') return <Navigate to="/administrare" replace />;
-    return session.role === 'STUDENT' ? <StudentLayout>{content}</StudentLayout> : content;
+    return session.role === 'STUDENT' ? <StudentLayout key={session.email}>{content}</StudentLayout> : content;
   }
 
   return <>

@@ -47,6 +47,14 @@ export function messagePage(value: unknown) {
   return Number(value);
 }
 
+export function conversationSearch(value: unknown) {
+  if (value === undefined) return "";
+  if (typeof value !== "string" || value.length > 120 || !value.isWellFormed() || /[\u0000-\u001f\u007f]/u.test(value)) {
+    throw new InvalidInput("Căutarea conversațiilor nu este validă.");
+  }
+  return value.trim().replace(/ +/g, " ").normalize("NFC");
+}
+
 const participants = (accountId: string) => ({ OR: [{ ownerId: accountId }, { studentId: accountId }] });
 const studentAccount = { role: "STUDENT", verifiedAt: { not: null }, suspendedAt: null } as const;
 const selectMessage = { id: true, text: true, senderId: true, createdAt: true, readAt: true } as const;
@@ -54,6 +62,12 @@ const selectConversation = {
   id: true, listingId: true, ownerId: true, studentId: true, lastMessageAt: true,
   listing: { select: { title: true } },
 } as const;
+
+function peerView(thread: { id: string; ownerId: string }, viewerId: string) {
+  const contactedOwner = thread.ownerId !== viewerId;
+  const role = contactedOwner ? "Titularul anunțului" : "Student interesat";
+  return { label: role + " · " + thread.id.slice(0, 4).toUpperCase(), initials: contactedOwner ? "TA" : "SI" };
+}
 
 function messageView({ senderId, ...message }: Prisma.ChatMessageGetPayload<{ select: typeof selectMessage }>, viewer: string) {
   return { ...message, own: senderId === viewer };
@@ -72,14 +86,26 @@ export class Messages {
     return account.id;
   }
 
-  async list(viewer: Viewer, rawPage: unknown) {
+  async unread(viewer: Viewer) {
     const accountId = await this.student(viewer);
-    const where = participants(accountId);
+    return { unread: await this.database.client.chatMessage.count({ where: { recipientId: accountId, readAt: null } }) };
+  }
+
+  async list(viewer: Viewer, rawPage: unknown, rawSearch?: unknown) {
+    const accountId = await this.student(viewer);
+    const search = conversationSearch(rawSearch);
+    const where: Prisma.ChatConversationWhereInput = {
+      ...participants(accountId),
+      listing: search ? { title: { contains: search } } : undefined,
+    };
     const page = messagePage(rawPage);
     const db = this.database.client;
     const [rows, total, unread] = await db.$transaction([
       db.chatConversation.findMany({
-        where, select: selectConversation, skip: (page - 1) * pageSize, take: pageSize,
+        where, select: {
+          ...selectConversation,
+          messages: { select: selectMessage, take: 1, orderBy: [{ createdAt: "desc" }, { id: "desc" }] },
+        }, skip: (page - 1) * pageSize, take: pageSize,
         orderBy: [{ lastMessageAt: "desc" }, { id: "desc" }],
       }),
       db.chatConversation.count({ where }),
@@ -90,7 +116,18 @@ export class Messages {
       _count: { _all: true },
     }) : [];
     const byConversation = new Map(counts.map(row => [row.conversationId, row._count._all]));
-    const items = rows.map(row => ({ id: row.id, listingId: row.listingId, title: row.listing.title, lastMessageAt: row.lastMessageAt, unread: byConversation.get(row.id) ?? 0 }));
+    const items = rows.map(row => {
+      const latest = row.messages[0];
+      const characters = latest ? [...latest.text.replace(/\s+/gu, " ").trim()] : [];
+      return {
+        id: row.id, listingId: row.listingId, title: row.listing.title, peer: peerView(row, accountId),
+        lastMessageAt: row.lastMessageAt, unread: byConversation.get(row.id) ?? 0,
+        lastMessage: latest ? {
+          text: characters.slice(0, 160).join("") + (characters.length > 160 ? "…" : ""),
+          own: latest.senderId === accountId,
+        } : null,
+      };
+    });
     return { items, total, page, pageSize, unread };
   }
 
@@ -106,7 +143,7 @@ export class Messages {
       db.chatMessage.findMany({ where, select: selectMessage, skip: (page - 1) * pageSize, take: pageSize, orderBy: [{ createdAt: "desc" }, { id: "desc" }] }),
       db.chatMessage.count({ where }),
     ]);
-    return { id: thread.id, listingId: thread.listingId, title: thread.listing.title, items: rows.reverse().map(row => messageView(row, accountId)), total, page, pageSize };
+    return { id: thread.id, listingId: thread.listingId, title: thread.listing.title, peer: peerView(thread, accountId), items: rows.reverse().map(row => messageView(row, accountId)), total, page, pageSize };
   }
 
   private async limit(tx: Prisma.TransactionClient, accountId: string) {
@@ -186,8 +223,13 @@ export class MessagesController {
   ) {}
 
   @Get()
-  async list(@Req() request: Request, @Query("page") page: unknown) {
-    return this.messages.list(await this.auth.session(listingSessionCookie(request)), page);
+  async list(@Req() request: Request, @Query("page") page: unknown, @Query("q") search: unknown) {
+    return this.messages.list(await this.auth.session(listingSessionCookie(request), { trackActivity: false }), page, search);
+  }
+
+  @Get("unread")
+  async unread(@Req() request: Request) {
+    return this.messages.unread(await this.auth.session(listingSessionCookie(request), { trackActivity: false }));
   }
 
   @Post()
@@ -198,7 +240,7 @@ export class MessagesController {
 
   @Get(":id")
   async detail(@Req() request: Request, @Param("id") id: string, @Query("page") page: unknown) {
-    return this.messages.detail(await this.auth.session(listingSessionCookie(request)), id, page);
+    return this.messages.detail(await this.auth.session(listingSessionCookie(request), { trackActivity: false }), id, page);
   }
 
   @Post(":id")
@@ -211,6 +253,6 @@ export class MessagesController {
   @HttpCode(204)
   async read(@Req() request: Request, @Param("id") id: string, @Body() body: unknown) {
     listingCsrf(request, this.config);
-    await this.messages.markRead(await this.auth.session(listingSessionCookie(request)), id, body);
+    await this.messages.markRead(await this.auth.session(listingSessionCookie(request), { trackActivity: false }), id, body);
   }
 }

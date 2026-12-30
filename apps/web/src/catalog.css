@@ -52,3 +52,19 @@
 .listing-cover img { max-height: 10rem; }
 .listing-price { color: var(--action); font-size: 1.15rem; }
 .photo-previews { display: flex; flex-wrap: wrap; gap: var(--s3); padding: 0; list-style: none; }
+.catalog-filter-panel { padding: var(--s3); gap: var(--s3); }
+.catalog-filter-panel details .catalog-filters { padding-block: var(--s3); }
+.catalog-filter-panel summary { color: var(--action); font-weight: 700; cursor: pointer; }
+.gallery-thumbs button { padding: var(--s1); }
+.gallery-thumbs button[aria-pressed="true"] { border-color: var(--action); outline: 1px solid var(--action); }
+.gallery-thumbs img { width: 3.5rem; height: 3rem; }
+.material-placeholder { display: grid; justify-items: center; gap: var(--s1); }
+@media (min-width: 75rem) { .student-content .listing-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.activity-card { gap: var(--s2); padding: var(--s4); }
+.activity-card progress { max-width: 100%; accent-color: var(--action); }
+.score, .score > span { display: inline-flex; align-items: center; gap: var(--s1); }
+.score > span { color: var(--action); margin-inline-end: var(--s1); }
+.student-dashboard-page .account-welcome { gap: var(--s3); padding: var(--s3) var(--s4); }
+.student-dashboard-page .campus-art { max-height: 6rem; }
+.student-summary > .card { padding: var(--s3) var(--s4); gap: var(--s2); }
+.summary-number { font: 750 1.6rem var(--heading); color: var(--action); }
