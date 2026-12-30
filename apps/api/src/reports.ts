@@ -10,6 +10,7 @@ import type { Prisma } from "./generated/prisma/client.js";
 import type { ReportTarget } from "./generated/prisma/enums.js";
 import { listingCsrf, listingSessionCookie } from "./listings-controller.js";
 import { listingId } from "./listings-input.js";
+import { partialHandover, reservationStatus } from "./reservation-rules.js";
 import { InvalidInput } from "./security.js";
 
 type Viewer = Awaited<ReturnType<Auth["session"]>>;
@@ -46,11 +47,16 @@ export function reportInput(raw: unknown): { listingId: string; target: ReportTa
 }
 
 export function resolutionInput(raw: unknown) {
-  const input = reportFields(raw, ["status", "resolution"]);
+  const input = reportFields(raw, ["status", "resolution", "releaseReservation"]);
   if (input.status !== "RESOLVED" && input.status !== "DISMISSED") {
     throw new InvalidInput("Selectează starea finală a raportării.");
   }
-  return { status: input.status, resolution: reportText(input.resolution, "Motivul soluționării", 255) } as const;
+  if (input.releaseReservation !== undefined && (input.releaseReservation !== true || input.status !== "RESOLVED")) {
+    throw new InvalidInput("Eliberarea materialului cere o soluție confirmată.");
+  }
+  return { status: input.status, resolution: reportText(input.resolution, "Motivul soluționării", 255),
+    ...(input.releaseReservation ? { releaseReservation: true } : {}),
+  } as const;
 }
 
 export function reportsQuery(raw: unknown) {
@@ -68,11 +74,15 @@ export function reportsQuery(raw: unknown) {
 const reportSelect = {
   id: true, target: true, reason: true, status: true, resolution: true, createdAt: true, closedAt: true,
   targetAccountId: true, evidenceText: true, listing: { select: { id: true, title: true, status: true } },
+  reservation: { select: { id: true, expiresAt: true, status: true, ownerConfirmedAt: true, borrowerConfirmedAt: true } },
 } as const satisfies Prisma.ReportSelect;
 type ReportRow = Prisma.ReportGetPayload<{ select: typeof reportSelect }>;
 
-function reportView({ evidenceText, ...rest }: ReportRow) {
-  return { ...rest, evidence: evidenceText === null ? null : { text: evidenceText } };
+function reportView({ evidenceText, reservation, ...rest }: ReportRow) {
+  return { ...rest, evidence: evidenceText === null ? null : { text: evidenceText },
+    canReleaseReservation: rest.status === "OPEN" && reservation !== null &&
+      reservationStatus(reservation.status, reservation.expiresAt, new Date(), partialHandover(reservation)) === "IN_REVIEW",
+  };
 }
 
 function requireRole(viewer: Viewer, role: Viewer["role"]) {
@@ -156,13 +166,23 @@ export class Reports {
   async close(viewer: Viewer, rawId: unknown, body: unknown) {
     requireRole(viewer, "ADMINISTRATOR");
     const id = listingId(rawId);
-    const { status, resolution } = resolutionInput(body);
+    const { status, resolution, releaseReservation } = resolutionInput(body);
     return this.database.client.$transaction(async tx => {
       const actor = await activeAccount(tx, viewer);
       const report = await tx.report.findUnique({
-        where: { id }, select: { targetAccountId: true, listing: { select: { id: true, ownerId: true } } },
+        where: { id }, select: { reservationId: true, targetAccountId: true, listing: { select: { id: true, ownerId: true } } },
       });
       if (!report) throw new NotFoundException("Raportarea nu a fost găsită.");
+      if (report.reservationId) await tx.$queryRaw`SELECT id FROM Listing WHERE id = ${report.listing.id} FOR UPDATE`;
+      if (releaseReservation) {
+        if (!report.reservationId) throw new InvalidInput("Această raportare nu privește o rezervare.");
+        const reservation = await tx.reservation.findFirst({ where: { id: report.reservationId, listingId: report.listing.id } });
+        const now = new Date();
+        if (!reservation || reservationStatus(reservation.status, reservation.expiresAt, now, partialHandover(reservation)) !== "IN_REVIEW") {
+          throw new ConflictException("Materialul nu mai este blocat pentru această clarificare.");
+        }
+        await tx.reservation.update({ where: { id: reservation.id }, data: { status: "CANCELLED", cancelledAt: now } });
+      }
       const changed = await tx.report.updateMany({
         where: { id, status: "OPEN" }, data: { status, resolution, closedAt: new Date() },
       });
@@ -170,11 +190,11 @@ export class Reports {
       await tx.administrativeAction.create({
         data: {
           reportId: id, accountId: report.targetAccountId ?? report.listing.ownerId, listingId: report.listing.id,
-          action: status === "RESOLVED" ? "SOLUTIONARE_RAPORT" : "RESPINGERE_RAPORT", actor, reason: resolution,
+          action: releaseReservation ? "ELIBERARE_REZERVARE" : status === "RESOLVED" ? "SOLUTIONARE_RAPORT" : "RESPINGERE_RAPORT", actor, reason: resolution,
         },
       });
       return reportView(await tx.report.findUniqueOrThrow({ where: { id }, select: reportSelect }));
-    });
+    }, { isolationLevel: "ReadCommitted" });
   }
 
 }

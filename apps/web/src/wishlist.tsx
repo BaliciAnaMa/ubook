@@ -81,6 +81,7 @@ export function NotificationsPage() {
   const [version, setVersion] = useState(0);
   const [error, setError] = useState('');
   const result = useCatalog<Notices>('notifications?page=' + page, version);
+  const reservations = useCatalog<{ totalHandoverNotices: number }>('reservations');
   async function read(id: string) {
     setError('');
     try {
@@ -93,6 +94,7 @@ export function NotificationsPage() {
     <h1>Notificări</h1>
     <ExchangeAlerts />
     <MessageAlerts />
+    {Boolean(reservations?.data?.totalHandoverNotices) && <Link to="/rezervari">Confirmări de predare sau primire în așteptare: {reservations?.data?.totalHandoverNotices}</Link>}
     {error && <p role="alert">{error}</p>}
     {data ? <>
       <p>Necitite: {data.unread}</p>

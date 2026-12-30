@@ -1,6 +1,6 @@
 export type ExchangeEdge = { from: string; to: string; listingId: string };
 
-export function findExchangeCycles(edges: readonly ExchangeEdge[], maxLength: 2 | 3, limit = 100) {
+export function findExchangeCycles(edges: readonly ExchangeEdge[], maxLength: 2 | 3, limit = 100, eligible: (cycle: readonly ExchangeEdge[]) => boolean = () => true) {
   const graph = new Map<string, ExchangeEdge[]>();
   for (const edge of edges) {
     if (edge.from === edge.to) continue;
@@ -35,8 +35,8 @@ export function findExchangeCycles(edges: readonly ExchangeEdge[], maxLength: 2 
   function accept(cycle: ExchangeEdge[]) {
     const signature = JSON.stringify(cycle.map(edge => [edge.from, edge.listingId]));
     if (!signatures.has(signature)) {
-      cycles.push(cycle);
       signatures.add(signature);
+      if (eligible(cycle)) cycles.push(cycle);
     }
   }
 }

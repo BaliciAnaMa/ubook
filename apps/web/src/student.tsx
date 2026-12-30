@@ -39,7 +39,7 @@ export function StudentLayout({ children }: { children: ReactNode }) {
 }
 
 export function StudentDashboard({ illustration }: { illustration: ReactNode }) {
-  const reservations = useCatalog<{ items: { id: string; title: string; status: string }[]; totalActive: number }>('reservations');
+  const reservations = useCatalog<{ items: { id: string; title: string; status: string }[]; totalActive: number; totalHandoverNotices: number }>('reservations');
   const unread = useContext(UnreadMessages);
   const exchanges = useCatalog<{ items: { id: string; give: string; receive: string; status: string }[]; totalPending: number }>('exchanges');
   const active = reservations?.data?.items.filter(item => item.status === 'ACTIVE').slice(0, 3);
@@ -68,6 +68,7 @@ export function StudentDashboard({ illustration }: { illustration: ReactNode }) 
         {!active ? <CatalogState result={reservations} /> : active.length
           ? <ul>{active.map(item => <li key={item.id}>{item.title}</li>)}</ul>
           : <p className="muted">Nu ai rezervări active.</p>}
+        {Boolean(reservations?.data?.totalHandoverNotices) && <p className="state-label">Confirmări în așteptare: {reservations?.data?.totalHandoverNotices}</p>}
         <Link to="/rezervari">Vezi rezervările</Link>
       </section>
       <section className="card stack">

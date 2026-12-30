@@ -1,4 +1,5 @@
 import { RateParticipant } from './ratings';
+import { ReportForm } from './reports';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { catalogRequest } from './api';
@@ -9,12 +10,14 @@ type Reservation = {
   listingId: string;
   title: string;
   role: 'OWNER' | 'BORROWER';
-  status: 'ACTIVE' | 'EXPIRED' | 'CANCELLED' | 'DELIVERED';
+  status: 'ACTIVE' | 'IN_REVIEW' | 'EXPIRED' | 'CANCELLED' | 'DELIVERED';
   expiresAt: string;
   ownerConfirmed: boolean;
   borrowerConfirmed: boolean;
+  noticeUnread: boolean;
+  awaitingMyConfirmation: boolean;
 };
-const names = { ACTIVE: 'Activă', EXPIRED: 'Expirată', CANCELLED: 'Anulată', DELIVERED: 'Predat' };
+const names = { ACTIVE: 'Activă', IN_REVIEW: 'Predare de clarificat', EXPIRED: 'Expirată', CANCELLED: 'Anulată', DELIVERED: 'Predat' };
 const formatDate = new Intl.DateTimeFormat('ro-RO', { dateStyle: 'medium', timeStyle: 'short' });
 
 export function ReserveMaterial({ listingId }: { listingId: string }) {
@@ -43,18 +46,18 @@ export function ReservationsPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const result = useCatalog<{ items: Reservation[] }>('reservations', version);
-  async function change(id: string, action: 'confirm' | 'cancel') {
+  async function change(id: string, action: 'confirm' | 'cancel' | 'notice') {
     setError('');
     setBusy(true);
     try {
-      await catalogRequest('reservations/' + id + '/' + action, 'POST', {});
+      await catalogRequest('reservations/' + id + '/' + action, action === 'notice' ? 'PATCH' : 'POST', {});
       setVersion(value => value + 1);
     } catch (issue) { setError(errorMessage(issue)); }
     finally { setBusy(false); }
   }
   const groups = [
-    { title: 'Rezervări active', items: result?.data?.items.filter(item => item.status === 'ACTIVE') ?? [] },
-    { title: 'Istoric', items: result?.data?.items.filter(item => item.status !== 'ACTIVE') ?? [] },
+    { title: 'Rezervări active', items: result?.data?.items.filter(item => item.status === 'ACTIVE' || item.status === 'IN_REVIEW') ?? [] },
+    { title: 'Istoric', items: result?.data?.items.filter(item => item.status !== 'ACTIVE' && item.status !== 'IN_REVIEW') ?? [] },
   ];
   return <main className="wrapper stack" id="continut" tabIndex={-1}>
     <h1>Rezervări</h1>
@@ -71,6 +74,17 @@ export function ReservationsPage() {
           Predare {item.ownerConfirmed ? 'confirmată' : 'în așteptare'} · Primire {item.borrowerConfirmed ? 'confirmată' : 'în așteptare'}
         </p>}
         {item.status === 'DELIVERED' && <RateParticipant reservationId={item.id} />}
+        {item.status === 'IN_REVIEW' && <>
+          <p>Termenul a trecut. Materialul rămâne blocat până la a doua confirmare sau până la soluționarea raportării.</p>
+          {item.awaitingMyConfirmation && <button type="button" className="primary" disabled={busy} onClick={() => void change(item.id, 'confirm')}>
+            {item.role === 'OWNER' ? 'Confirmă predarea' : 'Confirmă primirea'}
+          </button>}
+          {item.noticeUnread && <div className="actions">
+            <p>Ai o confirmare de predare sau primire în așteptare.</p>
+            <button type="button" disabled={busy} onClick={() => void change(item.id, 'notice')}>Marchează notificarea ca citită</button>
+          </div>}
+          <ReportForm listingId={item.listingId} reservationId={item.id} />
+        </>}
         {item.status === 'ACTIVE' && <>
           <p>Termen: {formatDate.format(new Date(item.expiresAt))}</p>
           <p>{confirmed ? 'Ai trimis confirmarea.' : 'Confirmarea ta este în așteptare.'}</p>

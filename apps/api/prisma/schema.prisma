@@ -327,11 +327,13 @@ model Reservation {
   cancelledAt         DateTime?
   ownerConfirmedAt    DateTime?
   borrowerConfirmedAt DateTime?
+  handoverNoticeReadAt DateTime?
   deliveredAt         DateTime?
   listing             Listing           @relation(fields: [listingId], references: [id], onDelete: Restrict)
   borrower            Account           @relation(fields: [borrowerId], references: [id], onDelete: Restrict)
 
   ratings             Rating[]
+  reports             Report[]
 
   @@index([listingId, status, expiresAt])
   @@index([borrowerId, createdAt])
@@ -359,6 +361,7 @@ enum ReportTarget {
   LISTING
   OWNER
   CHAT_PEER
+  RESERVATION
 }
 
 enum ReportStatus {
@@ -372,6 +375,7 @@ model Report {
   reporterId      String                 @db.Char(36)
   targetAccountId String?                @db.Char(36)
   listingId       String                 @db.Char(36)
+  reservationId   String?                @db.Char(36)
   target          ReportTarget
   reason          String                 @db.VarChar(1000)
   evidenceText    String?                @db.Text
@@ -382,10 +386,12 @@ model Report {
   reporter        Account                @relation("Reporter", fields: [reporterId], references: [id], onDelete: Restrict)
   targetAccount   Account?               @relation("ReportTarget", fields: [targetAccountId], references: [id], onDelete: Restrict)
   listing         Listing                @relation(fields: [listingId], references: [id], onDelete: Restrict)
+  reservation     Reservation?           @relation(fields: [reservationId], references: [id], onDelete: Restrict)
   actions         AdministrativeAction[]
 
   @@index([reporterId, listingId, status, target])
   @@index([status, createdAt, id])
+  @@index([reservationId])
 }
 
 enum ExchangeStatus {
@@ -394,6 +400,8 @@ enum ExchangeStatus {
   REFUSED
   EXPIRED
   DELIVERED
+  CANCELLED
+  RESOLVED
 }
 
 model ExchangeProposal {
@@ -402,6 +410,7 @@ model ExchangeProposal {
   status    ExchangeStatus @default(PENDING)
   createdAt DateTime       @default(now())
   expiresAt DateTime
+  disputeAt DateTime?
   legs      ExchangeLeg[]
   ratings   Rating[]
 
@@ -414,6 +423,7 @@ model ExchangeLeg {
   listingId          String           @db.Char(36)
   position           Int
   acceptedAt         DateTime?
+  cancelRequestedAt  DateTime?
   sentAt             DateTime?
   receivedAt         DateTime?
   notificationReadAt DateTime?

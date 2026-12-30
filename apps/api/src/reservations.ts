@@ -1,4 +1,4 @@
-import { Body, ConflictException, Controller, ForbiddenException, Get, HttpCode, Inject, Injectable, NotFoundException, Param, Post, Req } from "@nestjs/common";
+import { Body, ConflictException, Controller, ForbiddenException, Get, HttpCode, Inject, Injectable, NotFoundException, Param, Patch, Post, Req } from "@nestjs/common";
 import type { Request } from "express";
 import { Auth } from "./auth.js";
 import { CONFIG, type AppConfig } from "./config.js";
@@ -7,7 +7,7 @@ import type { Prisma } from "./generated/prisma/client.js";
 import { listingCsrf, listingSessionCookie } from "./listings-controller.js";
 import { listingId } from "./listings-input.js";
 import type { ListingViewer } from "./listings.js";
-import { reservationStatus } from "./reservation-rules.js";
+import { holdingReservations, partialHandover, reservationStatus } from "./reservation-rules.js";
 import { hourMs, readPlatformSettings } from "./platform-settings.js";
 import { exchangeHold } from "./exchange-cycles.js";
 import { InvalidInput } from "./security.js";
@@ -15,13 +15,18 @@ import { InvalidInput } from "./security.js";
 const include = { listing: { select: { id: true, title: true, ownerId: true } } } satisfies Prisma.ReservationInclude;
 type ReservationRow = Prisma.ReservationGetPayload<{ include: typeof include }>;
 
-function display(row: ReservationRow, accountId: string) {
+function display(row: ReservationRow, accountId: string, now = new Date()) {
+  const isOwner = row.listing.ownerId === accountId;
+  const status = reservationStatus(row.status, row.expiresAt, now, partialHandover(row));
+  const awaitingMyConfirmation = status === "IN_REVIEW" && !(isOwner ? row.ownerConfirmedAt : row.borrowerConfirmedAt);
   return {
     id: row.id,
     listingId: row.listing.id,
     title: row.listing.title,
-    role: row.listing.ownerId === accountId ? "OWNER" as const : "BORROWER" as const,
-    status: reservationStatus(row.status, row.expiresAt),
+    role: isOwner ? "OWNER" as const : "BORROWER" as const,
+    status,
+    awaitingMyConfirmation,
+    noticeUnread: awaitingMyConfirmation && !row.handoverNoticeReadAt,
     expiresAt: row.expiresAt,
     ownerConfirmed: Boolean(row.ownerConfirmedAt),
     borrowerConfirmed: Boolean(row.borrowerConfirmedAt),
@@ -49,6 +54,18 @@ async function lockListing(tx: Prisma.TransactionClient, id: string) {
   return listing;
 }
 
+async function lockedReservation(tx: Prisma.TransactionClient, id: string, viewer: ListingViewer) {
+  const target = await tx.reservation.findUnique({ where: { id }, select: { listingId: true } });
+  if (!target) missing();
+  const listing = await lockListing(tx, target.listingId);
+  if (!listing) missing();
+  const accountId = await student(tx, viewer);
+  const row = await tx.reservation.findUniqueOrThrow({ where: { id }, include });
+  const isOwner = row.listing.ownerId === accountId;
+  if (!isOwner && row.borrowerId !== accountId) missing();
+  return { row, accountId, isOwner, listing };
+}
+
 @Injectable()
 export class Reservations {
   constructor(@Inject(Database) private readonly database: Database) {}
@@ -58,14 +75,19 @@ export class Reservations {
     const accountId = await student(db, viewer);
     const now = new Date();
     const where = { OR: [{ borrowerId: accountId }, { listing: { ownerId: accountId } }] };
-    const [active, totalActive, history] = await db.$transaction([
-      db.reservation.findMany({ where: { ...where, status: "ACTIVE", expiresAt: { gt: now } },
+    const hold = holdingReservations(now);
+    const [active, totalActive, history, totalHandoverNotices] = await db.$transaction([
+      db.reservation.findMany({ where: { ...where, AND: [hold] },
         include, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 100 }),
-      db.reservation.count({ where: { ...where, status: "ACTIVE", expiresAt: { gt: now } } }),
-      db.reservation.findMany({ where: { ...where, AND: [{ OR: [{ status: { not: "ACTIVE" } }, { expiresAt: { lte: now } }] }] },
+      db.reservation.count({ where: { ...where, AND: [hold] } }),
+      db.reservation.findMany({ where: { ...where, NOT: hold },
         include, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 100 }),
+      db.reservation.count({ where: { status: "ACTIVE", expiresAt: { lte: now }, handoverNoticeReadAt: null, OR: [
+        { borrowerId: accountId, borrowerConfirmedAt: null, ownerConfirmedAt: { not: null } },
+        { listing: { ownerId: accountId }, ownerConfirmedAt: null, borrowerConfirmedAt: { not: null } },
+      ] } }),
     ]);
-    return { items: [...active, ...history].map(row => display(row, accountId)), totalActive };
+    return { items: [...active, ...history].map(row => display(row, accountId, now)), totalActive, totalHandoverNotices };
   }
 
   async create(inputId: unknown, viewer: ListingViewer) {
@@ -80,7 +102,7 @@ export class Reservations {
         throw new ConflictException("Materialul este inclus într-un schimb circular.");
       }
       const active = await tx.reservation.findFirst({
-        where: { listingId: id, status: "ACTIVE", expiresAt: { gt: now } }, include,
+        where: { listingId: id, ...holdingReservations(now) }, include,
       });
       if (active) {
         if (active.borrowerId === accountId) return display(active, accountId);
@@ -96,18 +118,13 @@ export class Reservations {
   async transition(inputId: unknown, action: "cancel" | "confirm", viewer: ListingViewer) {
     const id = listingId(inputId);
     return this.database.client.$transaction(async tx => {
-      const target = await tx.reservation.findUnique({ where: { id }, select: { listingId: true } });
-      if (!target) missing();
-      await lockListing(tx, target.listingId);
-      const accountId = await student(tx, viewer);
-      const row = await tx.reservation.findUniqueOrThrow({ where: { id }, include });
-      const isOwner = row.listing.ownerId === accountId;
-      if (!isOwner && row.borrowerId !== accountId) missing();
+      const { row, accountId, isOwner, listing } = await lockedReservation(tx, id, viewer);
       if ((action === "cancel" && row.status === "CANCELLED") || (action === "confirm" && row.status === "DELIVERED")) {
         return display(row, accountId);
       }
       const now = new Date();
-      if (reservationStatus(row.status, row.expiresAt, now) !== "ACTIVE") {
+      const status = reservationStatus(row.status, row.expiresAt, now, partialHandover(row));
+      if (status !== "ACTIVE" && status !== "IN_REVIEW") {
         throw new ConflictException("Rezervarea nu mai este activă.");
       }
       if (action === "cancel") {
@@ -120,6 +137,11 @@ export class Reservations {
       const ownerConfirmedAt = row.ownerConfirmedAt ?? (isOwner ? now : null);
       const borrowerConfirmedAt = row.borrowerConfirmedAt ?? (!isOwner ? now : null);
       const delivered = ownerConfirmedAt !== null && borrowerConfirmedAt !== null;
+      if (delivered && status === "IN_REVIEW" && (listing.status === "DELIVERED" ||
+          await tx.reservation.findFirst({ where: { listingId: row.listingId, id: { not: id }, ...holdingReservations(now) }, select: { id: true } }) ||
+          await tx.exchangeLeg.findFirst({ where: { listingId: row.listingId, ...exchangeHold(now) }, select: { listingId: true } }))) {
+        throw new ConflictException("Există deja o altă operație pentru material. Raportează predarea pentru verificare.");
+      }
       const changed = await tx.reservation.update({
         where: { id }, data: { ownerConfirmedAt, borrowerConfirmedAt,
           ...(delivered ? { status: "DELIVERED", deliveredAt: now } : {}),
@@ -127,6 +149,35 @@ export class Reservations {
       });
       if (delivered) await tx.listing.update({ where: { id: row.listingId }, data: { status: "DELIVERED" } });
       return display(changed, accountId);
+    }, { isolationLevel: "ReadCommitted" });
+  }
+
+  async markNoticeRead(inputId: unknown, viewer: ListingViewer) {
+    const id = listingId(inputId);
+    return this.database.client.$transaction(async tx => {
+      const { row, accountId } = await lockedReservation(tx, id, viewer);
+      if (display(row, accountId).noticeUnread) {
+        await tx.reservation.update({ where: { id }, data: { handoverNoticeReadAt: new Date() } });
+      }
+    }, { isolationLevel: "ReadCommitted" });
+  }
+
+  async report(inputId: unknown, body: unknown, viewer: ListingViewer) {
+    const id = listingId(inputId);
+    const reason = body && typeof body === "object" && !Array.isArray(body) &&
+      Object.keys(body).length === 1 && "reason" in body ? body.reason : undefined;
+    if (typeof reason !== "string" || !reason.isWellFormed() || !reason.trim() || reason.length > 1000) {
+      throw new InvalidInput("Completează motivul raportării în cel mult 1.000 de caractere.");
+    }
+    return this.database.client.$transaction(async tx => {
+      const { row, accountId, isOwner } = await lockedReservation(tx, id, viewer);
+      if (display(row, accountId).status !== "IN_REVIEW") throw new ConflictException("Rezervarea nu necesită clarificarea predării.");
+      const pending = await tx.report.findFirst({ where: { reservationId: id, reporterId: accountId, status: "OPEN" }, select: { id: true } });
+      return pending ?? tx.report.create({ data: {
+        target: "RESERVATION", reservationId: id, listingId: row.listingId, reporterId: accountId,
+        targetAccountId: isOwner ? row.borrowerId : row.listing.ownerId,
+        reason: reason.trim(),
+      }, select: { id: true } });
     }, { isolationLevel: "ReadCommitted" });
   }
 }
@@ -167,5 +218,18 @@ export class ReservationsController {
   async confirm(@Req() request: Request, @Param("id") id: string) {
     listingCsrf(request, this.config);
     return this.reservations.transition(id, "confirm", await this.auth.session(listingSessionCookie(request)));
+  }
+
+  @Patch(":id/notice")
+  @HttpCode(204)
+  async notice(@Req() request: Request, @Param("id") id: string) {
+    listingCsrf(request, this.config);
+    await this.reservations.markNoticeRead(id, await this.auth.session(listingSessionCookie(request)));
+  }
+
+  @Post(":id/report")
+  async report(@Req() request: Request, @Param("id") id: string, @Body() body: unknown) {
+    listingCsrf(request, this.config);
+    return this.reservations.report(id, body, await this.auth.session(listingSessionCookie(request)));
   }
 }

@@ -15,6 +15,7 @@
 - C-008 · Evaluarea după predarea bilaterală · provided
 - C-009 · Propunerile de schimb circular · provided
 - C-010 · Configurările platformei P64 · provided
+- C-011 · Suspendarea și reactivarea conturilor · provided
 
 ---
 
@@ -50,7 +51,7 @@
 
 ### C-005 · Rezervarea și confirmarea predării
 - **Status:** approved
-- **Provider:** `apps/api/src/reservations.ts` serializează rezervarea pe material și acceptă confirmările participanților.
+- **Provider:** `apps/api/src/reservations.ts` serializează rezervarea pe material și acceptă confirmările participanților. După termen, o confirmare unilaterală păstrează blocarea, iar participantul care mai are de confirmat primește notificare în aplicație. Raportarea și eliberarea auditată după clarificare sunt documentate în API.
 - **Consumers:** `apps/web/src/reservations.tsx` și `tests/reservations.integration.mjs`.
 - **Interface:** [Lista de dorințe, potriviri și rezervări](../../API.md#lista-de-dorințe-potriviri-și-rezervări).
 - **Evidence:** D-020 și testul pe MySQL pentru concurență, expirare și predare bilaterală.

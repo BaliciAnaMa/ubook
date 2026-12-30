@@ -1,3 +1,4 @@
+import { AdminExchangeDisputes } from './exchanges';
 import { AdminSettings } from './admin-settings';
 import { AdminReports } from './reports';
 import { AdminUsersPage } from './admin-users';
@@ -22,6 +23,7 @@ const sections = [
 ];
 
 const actions = new Map([
+  ['SOLUTIONARE_SCHIMB', 'Soluționare dispută la schimb'],
   ['ACTUALIZARE_CONFIGURARI', 'Actualizare configurări'],
   ['IMPORT_PROGRAMA', 'Import programă'],
   ['ACTIVARE_DISCIPLINA', 'Activare disciplină'],
@@ -197,7 +199,7 @@ export function AdminPanel({ session }: { session: Session }) {
       {profile ? <section className="card admin-card account-profile stack" aria-label="Datele contului administrativ">
         <dl><div><dt>Adresă de e-mail</dt><dd>{session.email}</dd></div><div><dt>Rol</dt><dd>Administrator</dd></div></dl>
       </section> : section?.slug === '' ? <AdminOverview /> : section?.slug === 'jurnal' ? <AdminAuditPage /> :
-        section?.slug === 'utilizatori' ? <AdminUsersPage /> : section?.slug === 'configurari' ? <AdminSettings /> : section?.slug === 'raportari' ? <AdminReports /> : section?.slug === 'discipline' ? <DisciplineList admin /> : section?.slug === 'anunturi' ? <ListingList view="admin" /> :
+        section?.slug === 'utilizatori' ? <AdminUsersPage /> : section?.slug === 'configurari' ? <AdminSettings /> : section?.slug === 'raportari' ? <><AdminReports /><AdminExchangeDisputes /></> : section?.slug === 'discipline' ? <DisciplineList admin /> : section?.slug === 'anunturi' ? <ListingList view="admin" /> :
         <p className="card muted">{section ? 'Această secțiune nu este încă disponibilă.' : 'Secțiunea administrativă nu există.'}</p>}
     </main>
   </div>;

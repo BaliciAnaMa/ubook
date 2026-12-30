@@ -28,9 +28,10 @@
 - Q-018 · Acceptă profesorul chestionarul ca input uman pentru cerința celor trei interviuri individuale?
 
 ### [Catalog si schimburi](questions/catalog-si-schimburi.md)
-- Q-019 · Ce se întâmplă la expirarea unei propuneri circulare neconfirmate complet?
-- Q-020 · Cum se anulează un schimb circular după confirmarea completă sau după începutul predării?
+- Q-019 · Ce se întâmplă la expirarea unei propuneri circulare neconfirmate complet? · _answered_
+- Q-020 · Cum se anulează un schimb circular după confirmarea completă sau după începutul predării? · _answered_
 - Q-021 · Ce forme de studiu IEDM intră în catalogul inițial?
+- Q-022 · Cum se tratează o rezervare cu o singură confirmare? · _answered_
 
 ---
 

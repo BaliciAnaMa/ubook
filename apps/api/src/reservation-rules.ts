@@ -8,6 +8,16 @@ export function reservationDurationMs(value: string | undefined) {
   return Number(value) * hour;
 }
 
-export function reservationStatus(status: "ACTIVE" | "CANCELLED" | "DELIVERED", expiresAt: Date, now = new Date()) {
-  return status === "ACTIVE" && expiresAt <= now ? "EXPIRED" : status;
+export function reservationStatus(status: "ACTIVE" | "CANCELLED" | "DELIVERED", expiresAt: Date, now = new Date(), partial = false) {
+  return status === "ACTIVE" && expiresAt <= now ? partial ? "IN_REVIEW" : "EXPIRED" : status;
+}
+
+export function partialHandover(row: { ownerConfirmedAt: Date | null; borrowerConfirmedAt: Date | null }) {
+  return Boolean(row.ownerConfirmedAt) !== Boolean(row.borrowerConfirmedAt);
+}
+
+export function holdingReservations(now: Date) {
+  return { status: "ACTIVE" as const, OR: [
+    { expiresAt: { gt: now } }, { ownerConfirmedAt: { not: null } }, { borrowerConfirmedAt: { not: null } },
+  ] };
 }

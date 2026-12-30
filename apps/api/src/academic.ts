@@ -6,6 +6,7 @@ import { Auth } from "./auth.js";
 import { CONFIG, type AppConfig } from "./config.js";
 import { Database } from "./database.js";
 import { exchangeHold } from "./exchange-cycles.js";
+import { holdingReservations } from "./reservation-rules.js";
 import { listingInclude, listingView } from "./listings.js";
 import type { Prisma } from "./generated/prisma/client.js";
 import { InvalidInput, verifyCsrf } from "./security.js";
@@ -158,7 +159,7 @@ export class AcademicService {
         where, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 20,
         include: listingInclude,
       }),
-      db.listing.aggregate({ where: { ...where, kind: "SALE", priceCents: { not: null }, reservations: { none: { status: "ACTIVE", expiresAt: { gt: new Date() } } }, exchangeLegs: { none: exchangeHold(new Date()) } }, _avg: { priceCents: true }, _count: true }),
+      db.listing.aggregate({ where: { ...where, kind: "SALE", priceCents: { not: null }, reservations: { none: holdingReservations(new Date()) }, exchangeLegs: { none: exchangeHold(new Date()) } }, _avg: { priceCents: true }, _count: true }),
       db.listing.count({ where }),
     ]);
     return {
