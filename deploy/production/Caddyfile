@@ -12,8 +12,15 @@
 		reverse_proxy api:3000
 	}
 
-	@private path /inregistrare /confirma-adresa /autentificare /cont /administrare /administrare/*
+	@private path /inregistrare /confirma-adresa /autentificare /cont /profil /administrare /discipline /materiale /materiale/publica /anunturile-mele /lista-de-dorinte /notificari /rezervari /mesaje /schimburi
 	handle @private {
+		header X-Robots-Tag noindex
+		rewrite * /app.html
+		file_server
+	}
+
+	@privateDetail path_regexp ^/(administrare/(utilizatori|anunturi|raportari|discipline|configurari|jurnal|profil)|discipline/[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}|mesaje/[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}|materiale/[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}(/editare)?)/?$
+	handle @privateDetail {
 		header X-Robots-Tag noindex
 		rewrite * /app.html
 		file_server

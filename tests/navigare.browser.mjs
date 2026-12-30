@@ -63,6 +63,7 @@ test('Studentul se înscrie, confirmă adresa, se autentifică și se deconectea
     await fill();
     await page.getByRole('button', { name: 'Autentifică-te', exact: true }).click();
     await page.waitForURL(/\/cont$/);
+    await page.goto(url + '/profil');
     await page.getByText(email, { exact: true }).waitFor();
     await page.reload();
     await page.getByText('Student', { exact: true }).waitFor();
@@ -114,6 +115,74 @@ test('Zona Administrator este separată după rol și primește date numai de la
     await page.reload();
     await page.getByRole('button', { name: 'Activează tema luminoasă' }).waitFor();
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  } finally {
+    await browser.close();
+  }
+});
+
+test('Schimbarea contului în altă filă actualizează rolul și navigarea tabului Student', async () => {
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext();
+    let role = 'STUDENT';
+    await context.route('**/api/auth/session', route => route.fulfill({ json: { email: 'proba@exemplu.test', role } }));
+    await context.route('**/api/auth/csrf', route => route.fulfill({ json: { token: 'sintetic' } }));
+    await context.route('**/api/auth/login', route => {
+      role = 'ADMINISTRATOR';
+      return route.fulfill({ json: { email: 'proba@exemplu.test', role } });
+    });
+    const student = await context.newPage();
+    await student.goto(url + '/anunturile-mele');
+    await student.getByRole('heading', { name: 'Anunțurile mele', exact: true }).waitFor();
+    const administrator = await context.newPage();
+    await administrator.route('**/api/auth/session', route => route.fulfill({ status: 401, json: {} }));
+    await administrator.goto(url + '/autentificare');
+    await administrator.getByLabel('Adresă de e-mail', { exact: true }).fill('proba@exemplu.test');
+    await administrator.getByLabel('Parolă', { exact: true }).fill('O parolă lungă pentru test');
+    await administrator.getByRole('button', { name: 'Autentifică-te', exact: true }).click();
+    await administrator.waitForURL('**/administrare');
+    await student.waitForURL('**/administrare');
+  } finally { await browser.close(); }
+});
+
+test('Suspendarea din panou cere confirmare și actualizează starea în lista filtrată', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 850 } });
+    const user = { id: 'dc5b3642-be08-45d7-ac43-466c0881e119', email: 'moderare@exemplu.test', role: 'STUDENT', status: 'active', self: false };
+    let saved = 0;
+    let filtered = '';
+    await page.route('**/api/auth/session', route => route.fulfill({ json: { email: 'operator@exemplu.test', role: 'ADMINISTRATOR' } }));
+    await page.route('**/api/auth/csrf', route => route.fulfill({ json: { token: 'test-csrf' } }));
+    await page.route(/\/api\/admin\/users\?/, route => {
+      const params = new URL(route.request().url()).searchParams;
+      filtered = params.get('q') ?? '';
+      return route.fulfill({ json: { items: [user], total: 1, page: 1, pageSize: 15 } });
+    });
+    await page.route('**/api/admin/users/' + user.id, async route => {
+      assert.equal(route.request().method(), 'PATCH');
+      assert.equal(route.request().headers()['x-csrf-token'], 'test-csrf');
+      assert.deepEqual(route.request().postDataJSON(), { action: 'SUSPEND', reason: 'Motiv verificat' });
+      saved += 1;
+      user.status = 'suspended';
+      await route.fulfill({ json: user });
+    });
+    await page.goto(url + '/administrare/utilizatori');
+    await page.getByRole('heading', { name: 'Utilizatori' }).waitFor();
+    await page.getByRole('searchbox', { name: 'Caută după e-mail' }).fill('moderare');
+    await page.getByRole('button', { name: 'Aplică filtrele' }).click();
+    await page.getByRole('cell', { name: 'Activ', exact: true }).waitFor();
+    assert.equal(filtered, 'moderare');
+    await page.getByRole('button', { name: 'Suspendă', exact: true }).click();
+    const confirmation = page.getByRole('dialog', { name: 'Suspendare cont' });
+    await confirmation.getByRole('button', { name: 'Renunță', exact: true }).click();
+    assert.equal(saved, 0);
+    await page.getByRole('button', { name: 'Suspendă', exact: true }).click();
+    await confirmation.getByRole('textbox', { name: 'Motivul acțiunii' }).fill('Motiv verificat');
+    await confirmation.getByRole('button', { name: 'Confirmă suspendarea', exact: true }).click();
+    await page.getByRole('cell', { name: 'Suspendat', exact: true }).waitFor();
+    assert.equal(saved, 1);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   } finally {
     await browser.close();

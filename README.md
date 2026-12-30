@@ -21,7 +21,8 @@ flowchart LR
   Browser["Browser"] --> Web["React · Vite"]
   Web -->|/api| API["NestJS"]
   API -->|Prisma 7| DB["MySQL 8.4"]
-  API --> Mail["Mailpit · dezvoltare și CI"]
+  API --> Mail["Mailpit local · Brevo în producție"]
+  API --> Images["Fișiere WebP · volum persistent"]
 ```
 
 Originea publică oficială este `https://ubook-app.duckdns.org` (D-016). Stadiul publicării este consemnat în [ghidul de deploy](docs/DEPLOY.md).
@@ -35,5 +36,12 @@ După build, `npm run preview -w @ubook/web` servește build-ul local pe portul 
 - `npm run lint`, `npm test` și `npm run build` verifică aplicațiile. Cu API, MySQL și Mailpit pornite, `npm run test:integration` verifică fluxul HTTP și mesajele de confirmare. Cu interfața pornită, rulează `npx playwright install chromium` și `npm run test:browser` pentru fluxul complet în Chromium.
 - Pentru verificări repetate, pornește API-ul pe o bază MySQL sintetică separată cu migrațiile aplicate. Pentru suita de integrare pornește API-ul de test pe loopback cu `TRUST_PROXY=1`, astfel încât suita să poată simula IP-uri diferite. Contoarele de autentificare sunt persistente, iar mai multe rulări consecutive de la același IP pot atinge limita globală.
 - Versiunea Hello + Login include pagina publică, înregistrare, confirmare, autentificare, contul protejat și deconectare. Rolul Administrator se acordă separat unui cont verificat, prin operația documentată în [API.md](API.md).
-- Domeniul inițial aprobat este ulbsibiu.ro. Livrarea reală și accesul evaluatorului rămân de verificat. CI pe main a trecut. [Ghidul de publicare](docs/DEPLOY.md) descrie configurația CD pregătită local și pașii încă nevalidați în producție.
-- Anunțurile, disciplinele, lista de dorințe, rezervările, predarea, conversațiile, raportările și schimburile circulare sunt urmărite în [registrul de cerințe](docs/REQUIREMENTS.md). Facultatea și programa, lungimea maximă a ciclului și durata rezervării se vor configura odată cu modulele P64.
+- În producție, înscrierea instituțională folosește domeniul `ulbsibiu.ro` și Brevo. Livrarea reală a fost confirmată în pilot. Stadiul fluxului CD și condițiile de lansare sunt în [ghidul de publicare](docs/DEPLOY.md).
+- Catalogul, anunțurile, imaginile, lista de dorințe, rezervările, predarea, conversațiile, raportările, evaluările și schimburile circulare sunt integrate în candidatul local. [Registrul de cerințe](docs/REQUIREMENTS.md) urmărește verificările și limitele fiecărui modul.
+- `RESERVATION_HOURS` are implicit 168, `EXCHANGE_CONFIRMATION_HOURS` are implicit 24, iar `EXCHANGE_MAX_LENGTH` acceptă 2 sau 3. Fișierele media se stochează în `LISTING_IMAGE_DIR`, în limita `LISTING_IMAGE_QUOTA_BYTES`. Facultatea și programa se configurează prin date academice versionate, conform [inventarului surselor](CURRICULUM.md).
+
+### Set local pentru demonstrație
+
+După build și migrare, încarcă `.env` într-un terminal local. Menține `APP_ORIGIN` pe localhost, `INSTITUTIONAL_DOMAINS=exemplu.test` și Mailpit. Introdu o parolă de test prin `read -rs UBOOK_SEED_PASSWORD`, export-o pentru procesul următor, apoi rulează `NODE_ENV=development node apps/api/scripts/seed-local.mjs` și `unset UBOOK_SEED_PASSWORD`.
+
+Seed-ul creează cinci studenți și un administrator, plus 15 anunțuri cu date de demonstrație și fluxurile asociate. Îl poți rula din nou fără duplicarea datelor. Referința academică este o poziție ULBS din arhiva ISM 2023–2024. Datele demonstrative și imaginile generate pentru ele sunt exclusiv locale. Configurările de la `/administrare/configurari` se salvează în MySQL și au prioritate asupra valorilor de pornire din mediu pentru operațiunile noi.

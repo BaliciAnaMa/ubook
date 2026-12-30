@@ -25,6 +25,19 @@ model Account {
   verification VerificationToken?
   sessions     Session[]
   audit        AdministrativeAction[]
+  listings     Listing[]
+  reservations Reservation[]
+  wishlist     WishlistItem[]
+  notifications MatchNotification[]
+  reportsFiled Report[] @relation("Reporter")
+  reportsReceived Report[] @relation("ReportTarget")
+  chatsAsOwner ChatConversation[] @relation("ChatOwner")
+  chatsAsStudent ChatConversation[] @relation("ChatStudent")
+  sentMessages ChatMessage[] @relation("ChatSender")
+  receivedMessages ChatMessage[] @relation("ChatRecipient")
+  exchanges ExchangeLeg[]
+  ratingsGiven Rating[] @relation("RatingsGiven")
+  ratingsReceived Rating[] @relation("RatingsReceived")
 }
 
 model VerificationToken {
@@ -72,11 +85,361 @@ model VerificationMailReservation {
 model AdministrativeAction {
   id          String    @id @default(uuid()) @db.Char(36)
   accountId   String    @db.Char(36)
+  listingId   String?   @db.Char(36)
+  reportId    String?   @db.Char(36)
   actor       String    @db.VarChar(50)
   action      String    @db.VarChar(50)
   reason      String    @db.VarChar(255)
   createdAt   DateTime  @default(now())
   account     Account   @relation(fields: [accountId], references: [id], onDelete: Restrict)
 
+  listing     Listing?  @relation(fields: [listingId], references: [id], onDelete: Restrict)
+  report      Report?   @relation(fields: [reportId], references: [id], onDelete: Restrict)
+
   @@index([accountId, createdAt])
+  @@index([listingId])
+  @@index([reportId])
+}
+
+model AcademicFaculty {
+  id       String            @id @default(uuid()) @db.Char(36)
+  name     String            @unique @db.VarChar(160)
+  programs AcademicProgram[]
+}
+
+model AcademicProgram {
+  id        String           @id @default(uuid()) @db.Char(36)
+  facultyId String           @db.Char(36)
+  code      String           @db.VarChar(24)
+  name      String           @db.VarChar(160)
+  studyForm String           @db.VarChar(16)
+  duration  Int
+  faculty   AcademicFaculty  @relation(fields: [facultyId], references: [id], onDelete: Restrict)
+  plans     CurriculumPlan[]
+
+  @@unique([facultyId, code, studyForm])
+}
+
+model CurriculumPlan {
+  id           String            @id @default(uuid()) @db.Char(36)
+  programId    String            @db.Char(36)
+  cohort       Int
+  academicYear String            @db.Char(9)
+  version      String            @db.VarChar(48)
+  program      AcademicProgram   @relation(fields: [programId], references: [id], onDelete: Restrict)
+  entries      CurriculumEntry[]
+
+  @@unique([programId, cohort, academicYear, version])
+}
+
+model Discipline {
+  id      String            @id @default(uuid()) @db.Char(36)
+  key     String            @unique @db.VarChar(120)
+  name    String            @db.VarChar(180)
+  entries CurriculumEntry[]
+}
+
+model CurriculumEntry {
+  id           String                 @id @default(uuid()) @db.Char(36)
+  planId       String                 @db.Char(36)
+  disciplineId String                 @db.Char(36)
+  code         String                 @db.VarChar(80)
+  year         Int
+  semester     Int
+  credits      Int?
+  source       String                 @db.VarChar(600)
+  consultedAt  DateTime               @db.Date
+  active       Boolean                @default(true)
+  discipline   Discipline             @relation(fields: [disciplineId], references: [id], onDelete: Restrict)
+  plan         CurriculumPlan         @relation(fields: [planId], references: [id], onDelete: Restrict)
+  bibliography CurriculumBibliography[]
+  listings     Listing[]
+  wishlist     WishlistItem[]
+
+  @@unique([planId, code, year, semester])
+  @@index([active, year, semester])
+}
+
+model CurriculumBibliography {
+  id              String          @id @default(uuid()) @db.Char(36)
+  entryId         String          @db.Char(36)
+  fingerprint     String          @db.Char(64)
+  title           String          @db.VarChar(255)
+  author          String?         @db.VarChar(200)
+  edition         String?         @db.VarChar(100)
+  publicationYear Int?
+  publisher       String?         @db.VarChar(180)
+  source          String          @db.VarChar(600)
+  category        String?         @db.VarChar(80)
+  entry           CurriculumEntry @relation(fields: [entryId], references: [id], onDelete: Restrict)
+
+  @@unique([entryId, fingerprint])
+}
+
+model ListingImage {
+  id        String   @id @default(uuid()) @db.Char(36)
+  listingId String   @db.Char(36)
+  key       String   @unique @db.VarChar(50)
+  width     Int
+  height    Int
+  bytes     Int
+  createdAt DateTime @default(now())
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Restrict)
+
+  @@index([listingId, createdAt])
+}
+
+model ImageStorageLock {
+  id Int @id
+}
+
+enum ListingKind {
+  SALE
+  EXCHANGE
+  FREE
+}
+
+enum ListingCondition {
+  NEW
+  GOOD
+  USED
+}
+
+enum ListingStatus {
+  ACTIVE
+  WITHDRAWN
+  HIDDEN
+  DELIVERED
+}
+
+enum MaterialCategory {
+  BOOK
+  COURSE
+  LAB
+  OTHER
+}
+
+model Listing {
+  id          String           @id @default(uuid()) @db.Char(36)
+  ownerId     String           @db.Char(36)
+  entryId     String           @db.Char(36)
+  title       String           @db.VarChar(160)
+  author      String           @db.VarChar(140)
+  edition     String           @db.VarChar(100)
+  description String           @db.Text
+  category    MaterialCategory @default(OTHER)
+  condition   ListingCondition
+  kind        ListingKind
+  priceCents  Int?
+  status      ListingStatus    @default(ACTIVE)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  owner       Account          @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  entry       CurriculumEntry  @relation(fields: [entryId], references: [id], onDelete: Restrict)
+  images      ListingImage[]
+  matches     MatchNotification[]
+  reports     Report[]
+  moderations AdministrativeAction[]
+  reservations Reservation[]
+  exchangeLegs ExchangeLeg[]
+  conversations ChatConversation[]
+
+  @@index([status, createdAt, id])
+  @@index([entryId, status, kind])
+  @@index([ownerId, createdAt, id])
+}
+
+model ChatConversation {
+  id            String        @id @default(uuid()) @db.Char(36)
+  listingId     String        @db.Char(36)
+  ownerId       String        @db.Char(36)
+  studentId     String        @db.Char(36)
+  createdAt     DateTime      @default(now())
+  lastMessageAt DateTime      @default(now())
+  listing       Listing       @relation(fields: [listingId], references: [id], onDelete: Restrict)
+  owner         Account       @relation("ChatOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  student       Account       @relation("ChatStudent", fields: [studentId], references: [id], onDelete: Restrict)
+  messages      ChatMessage[]
+
+  @@unique([listingId, studentId])
+  @@index([ownerId, lastMessageAt, id])
+  @@index([studentId, lastMessageAt, id])
+}
+
+model ChatMessage {
+  id             String           @id @default(uuid()) @db.Char(36)
+  conversationId String          @db.Char(36)
+  senderId       String           @db.Char(36)
+  recipientId    String           @db.Char(36)
+  text           String           @db.Text
+  createdAt      DateTime         @default(now())
+  readAt         DateTime?
+  conversation   ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender         Account           @relation("ChatSender", fields: [senderId], references: [id], onDelete: Restrict)
+  recipient      Account           @relation("ChatRecipient", fields: [recipientId], references: [id], onDelete: Restrict)
+
+  @@index([conversationId, createdAt, id])
+  @@index([senderId, createdAt])
+  @@index([recipientId, readAt, conversationId])
+}
+
+
+model WishlistItem {
+  id         String              @id @default(uuid()) @db.Char(36)
+  ownerId    String              @db.Char(36)
+  entryId    String              @db.Char(36)
+  keyword    String              @db.VarChar(120)
+  createdAt  DateTime            @default(now())
+  owner      Account             @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  entry      CurriculumEntry     @relation(fields: [entryId], references: [id], onDelete: Restrict)
+  @@unique([ownerId, entryId, keyword])
+  @@index([entryId])
+  @@index([ownerId, createdAt, id])
+}
+
+model MatchNotification {
+  id         String       @id @default(uuid()) @db.Char(36)
+  ownerId    String       @db.Char(36)
+  listingId  String       @db.Char(36)
+  createdAt  DateTime     @default(now())
+  readAt     DateTime?
+  owner      Account      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  listing    Listing      @relation(fields: [listingId], references: [id], onDelete: Restrict)
+
+  @@unique([ownerId, listingId])
+  @@index([ownerId, readAt])
+  @@index([ownerId, createdAt, id])
+}
+
+enum ReservationStatus {
+  ACTIVE
+  CANCELLED
+  DELIVERED
+}
+
+model Reservation {
+  id                  String            @id @default(uuid()) @db.Char(36)
+  listingId           String            @db.Char(36)
+  borrowerId          String            @db.Char(36)
+  status              ReservationStatus @default(ACTIVE)
+  expiresAt           DateTime
+  createdAt           DateTime          @default(now())
+  cancelledAt         DateTime?
+  ownerConfirmedAt    DateTime?
+  borrowerConfirmedAt DateTime?
+  handoverNoticeReadAt DateTime?
+  deliveredAt         DateTime?
+  listing             Listing           @relation(fields: [listingId], references: [id], onDelete: Restrict)
+  borrower            Account           @relation(fields: [borrowerId], references: [id], onDelete: Restrict)
+
+  ratings             Rating[]
+  reports             Report[]
+
+  @@index([listingId, status, expiresAt])
+  @@index([borrowerId, createdAt])
+}
+
+model Rating {
+  id            String      @id @default(uuid()) @db.Char(36)
+  reservationId String?     @db.Char(36)
+  exchangeId    String?     @db.Char(36)
+  evaluatorId   String      @db.Char(36)
+  recipientId   String      @db.Char(36)
+  score         Int
+  createdAt     DateTime    @default(now())
+  reservation   Reservation? @relation(fields: [reservationId], references: [id], onDelete: Restrict, map: "Rating_reservation_source_fkey")
+  exchange      ExchangeProposal? @relation(fields: [exchangeId], references: [id], onDelete: Restrict)
+  evaluator     Account     @relation("RatingsGiven", fields: [evaluatorId], references: [id], onDelete: Restrict)
+  recipient     Account     @relation("RatingsReceived", fields: [recipientId], references: [id], onDelete: Restrict)
+
+  @@unique([reservationId, evaluatorId])
+  @@unique([exchangeId, evaluatorId, recipientId])
+  @@index([recipientId])
+}
+
+enum ReportTarget {
+  LISTING
+  OWNER
+  CHAT_PEER
+  RESERVATION
+}
+
+enum ReportStatus {
+  OPEN
+  RESOLVED
+  DISMISSED
+}
+
+model Report {
+  id              String                 @id @default(uuid()) @db.Char(36)
+  reporterId      String                 @db.Char(36)
+  targetAccountId String?                @db.Char(36)
+  listingId       String                 @db.Char(36)
+  reservationId   String?                @db.Char(36)
+  target          ReportTarget
+  reason          String                 @db.VarChar(1000)
+  evidenceText    String?                @db.Text
+  status          ReportStatus           @default(OPEN)
+  createdAt       DateTime               @default(now())
+  closedAt        DateTime?
+  resolution      String?                @db.VarChar(255)
+  reporter        Account                @relation("Reporter", fields: [reporterId], references: [id], onDelete: Restrict)
+  targetAccount   Account?               @relation("ReportTarget", fields: [targetAccountId], references: [id], onDelete: Restrict)
+  listing         Listing                @relation(fields: [listingId], references: [id], onDelete: Restrict)
+  reservation     Reservation?           @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+  actions         AdministrativeAction[]
+
+  @@index([reporterId, listingId, status, target])
+  @@index([status, createdAt, id])
+  @@index([reservationId])
+}
+
+enum ExchangeStatus {
+  PENDING
+  ACCEPTED
+  REFUSED
+  EXPIRED
+  DELIVERED
+  CANCELLED
+  RESOLVED
+}
+
+model ExchangeProposal {
+  id        String         @id @default(uuid()) @db.Char(36)
+  signature String         @unique @db.Char(64)
+  status    ExchangeStatus @default(PENDING)
+  createdAt DateTime       @default(now())
+  expiresAt DateTime
+  disputeAt DateTime?
+  legs      ExchangeLeg[]
+  ratings   Rating[]
+
+  @@index([status, expiresAt])
+}
+
+model ExchangeLeg {
+  proposalId         String           @db.Char(36)
+  ownerId            String           @db.Char(36)
+  listingId          String           @db.Char(36)
+  position           Int
+  acceptedAt         DateTime?
+  cancelRequestedAt  DateTime?
+  sentAt             DateTime?
+  receivedAt         DateTime?
+  notificationReadAt DateTime?
+  proposal           ExchangeProposal @relation(fields: [proposalId], references: [id], onDelete: Restrict)
+  owner              Account          @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  listing            Listing          @relation(fields: [listingId], references: [id], onDelete: Restrict)
+
+  @@id([proposalId, ownerId])
+  @@unique([proposalId, position])
+  @@index([ownerId])
+  @@index([listingId])
+}
+
+model PlatformConfiguration {
+  id                        Int @id
+  reservationHours          Int
+  exchangeConfirmationHours Int
+  exchangeMaxLength         Int
 }

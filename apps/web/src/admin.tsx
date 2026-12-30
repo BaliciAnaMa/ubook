@@ -1,7 +1,14 @@
+import { AdminExchangeDisputes } from './exchanges';
+import { AdminSettings } from './admin-settings';
+import { AdminReports } from './reports';
+import { AdminUsersPage } from './admin-users';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useMatch } from 'react-router-dom';
 import { ArrowRight, BookOpen, ChevronLeft, ChevronRight, ClipboardList, Flag, LayoutGrid, ListFilter, Menu, Settings2, Tag, UserRound, Users } from 'lucide-react';
-import { adminApi, ApiError, type AdminActivity, type AdminAudit, type AdminDashboard, type Session } from './api';
+import { adminApi, ApiError, type AdminActivity, type AdminAudit, type AdminAuditEntry, type AdminDashboard, type Session } from './api';
+import { DisciplineList } from './academic';
+import { ListingList } from './catalog';
+import { useCatalog } from './catalog-ui';
 import './admin.css';
 
 const rootPath = '/administrare';
@@ -16,11 +23,24 @@ const sections = [
 ];
 
 const actions = new Map([
+  ['SOLUTIONARE_SCHIMB', 'Soluționare dispută la schimb'],
+  ['ACTUALIZARE_CONFIGURARI', 'Actualizare configurări'],
+  ['IMPORT_PROGRAMA', 'Import programă'],
+  ['ACTIVARE_DISCIPLINA', 'Activare disciplină'],
+  ['DEZACTIVARE_DISCIPLINA', 'Dezactivare disciplină'],
+  ['ASCUNDERE_ANUNT', 'Ascundere anunț'],
+  ['RESTABILIRE_ANUNT', 'Restabilire anunț'],
+  ['SOLUTIONARE_RAPORT', 'Soluționare raportare'],
+  ['RESPINGERE_RAPORT', 'Respingere raportare'],
   ['ACORDARE_ROL_ADMINISTRATOR', 'Acordare rol Administrator'],
   ['CREARE_ADMINISTRATOR', 'Creare cont Administrator'],
   ['RECUPERARE_ADMINISTRATOR', 'Recuperare acces Administrator'],
   ['REVOCARE_ROL_ADMINISTRATOR', 'Revocare rol Administrator'],
+  ['SUSPENDARE_CONT', 'Suspendare cont'],
+  ['REACTIVARE_CONT', 'Reactivare cont'],
 ]);
+
+const entityLabels = { RAPORTARE: 'Raportare', ANUNT: 'Anunț', CONFIGURARI: 'Configurări', CATALOG: 'Catalog', CONT: 'Cont' } as const;
 
 function sectionPath(slug: string) {
   return slug ? rootPath + '/' + slug : rootPath;
@@ -39,14 +59,19 @@ const dateTime = new Intl.DateTimeFormat('ro-RO', {
   timeZone: 'Europe/Bucharest',
 });
 
-function ActivityTable({ rows }: { rows: AdminActivity[] }) {
+function ActivityTable({ rows, detailed = false }: { rows: (AdminActivity | AdminAuditEntry)[]; detailed?: boolean }) {
   if (!rows.length) return <p className="muted">Nu există acțiuni pentru selecția curentă.</p>;
 
   return <div className="admin-table-scroll">
     <table className="admin-table" aria-label="Acțiuni administrative">
-      <thead><tr><th scope="col">Acțiune</th><th scope="col">Data și ora</th></tr></thead>
+      <thead><tr><th scope="col">Acțiune</th>{detailed && <><th scope="col">Autor</th><th scope="col">Entitate</th><th scope="col">Motiv</th></>}<th scope="col">Data și ora</th></tr></thead>
       <tbody>{rows.map(row => <tr key={row.id}>
         <td>{actions.get(row.actiune) ?? 'Acțiune administrativă'}</td>
+        {detailed && 'actor' in row && <>
+          <td title={row.actor.id ?? undefined}>{row.actor.id ? 'Administrator #' + row.actor.id.slice(0, 8) : 'Operator CLI'}</td>
+          <td title={row.entitate.id ?? undefined}>{entityLabels[row.entitate.tip]}{row.entitate.id ? ' #' + row.entitate.id.slice(0, 8) : ''}</td>
+          <td>{row.motiv}</td>
+        </>}
         <td><time dateTime={row.data}>{dateTime.format(new Date(row.data))}</time></td>
       </tr>)}</tbody>
     </table>
@@ -54,6 +79,7 @@ function ActivityTable({ rows }: { rows: AdminActivity[] }) {
 }
 
 function AdminOverview() {
+  const catalogStats = useCatalog<{ activeListings: number; disciplines: number; pendingReports: number }>('admin/catalog-stats');
   const [data, setData] = useState<AdminDashboard>();
   const [error, setError] = useState('');
 
@@ -69,9 +95,9 @@ function AdminOverview() {
 
   const stats = [
     { label: 'Utilizatori', value: new Intl.NumberFormat('ro-RO').format(data.utilizatori), icon: Users },
-    { label: 'Anunțuri active', icon: Tag },
-    { label: 'Raportări în așteptare', icon: Flag },
-    { label: 'Discipline', icon: BookOpen },
+    { label: 'Anunțuri active', value: catalogStats?.data?.activeListings, icon: Tag },
+    { label: 'Raportări în așteptare', value: catalogStats?.data?.pendingReports, icon: Flag },
+    { label: 'Discipline', value: catalogStats?.data?.disciplines, icon: BookOpen },
   ];
 
   return <div className="stack">
@@ -91,6 +117,8 @@ function AdminOverview() {
       </section>
       <section className="card admin-card stack" aria-labelledby="admin-acces-rapid">
         <h2 id="admin-acces-rapid">Acces rapid</h2>
+        <Link className="admin-quick-link" to={sectionPath('discipline')}><BookOpen aria-hidden="true" size={19} /> Gestionează disciplinele <ArrowRight aria-hidden="true" size={16} /></Link>
+        <Link className="admin-quick-link" to={sectionPath('anunturi')}><Tag aria-hidden="true" size={19} /> Moderează anunțurile <ArrowRight aria-hidden="true" size={16} /></Link>
         <Link className="admin-quick-link" to={sectionPath('jurnal')}><ClipboardList aria-hidden="true" size={19} /> Consultă jurnalul <ArrowRight aria-hidden="true" size={16} /></Link>
         <Link className="admin-quick-link" to={sectionPath('profil')}><UserRound aria-hidden="true" size={19} /> Vezi profilul <ArrowRight aria-hidden="true" size={16} /></Link>
       </section>
@@ -131,7 +159,7 @@ function AdminAuditPage() {
     </div>
     {error ? <p role="alert" className="error">{error}</p> :
       data ? <>
-        <ActivityTable rows={data.intrari} />
+        <ActivityTable rows={data.intrari} detailed />
         {data.pagini > 1 && <nav className="admin-pagination" aria-label="Paginarea jurnalului">
           <button type="button" disabled={page <= 1} onClick={() => { resetResults(); setPage(page - 1); }}>
             <ChevronLeft aria-hidden="true" size={17} /> Anterioară
@@ -171,6 +199,7 @@ export function AdminPanel({ session }: { session: Session }) {
       {profile ? <section className="card admin-card account-profile stack" aria-label="Datele contului administrativ">
         <dl><div><dt>Adresă de e-mail</dt><dd>{session.email}</dd></div><div><dt>Rol</dt><dd>Administrator</dd></div></dl>
       </section> : section?.slug === '' ? <AdminOverview /> : section?.slug === 'jurnal' ? <AdminAuditPage /> :
+        section?.slug === 'utilizatori' ? <AdminUsersPage /> : section?.slug === 'configurari' ? <AdminSettings /> : section?.slug === 'raportari' ? <><AdminReports /><AdminExchangeDisputes /></> : section?.slug === 'discipline' ? <DisciplineList admin /> : section?.slug === 'anunturi' ? <ListingList view="admin" /> :
         <p className="card muted">{section ? 'Această secțiune nu este încă disponibilă.' : 'Secțiunea administrativă nu există.'}</p>}
     </main>
   </div>;

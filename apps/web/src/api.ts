@@ -1,13 +1,18 @@
 export type Session = { email: string; role: 'STUDENT' | 'ADMINISTRATOR' };
 export type AdminActivity = { id: string; actiune: string; data: string };
 export type AdminDashboard = { utilizatori: number; activitate: AdminActivity[] };
-export type AdminAudit = { intrari: AdminActivity[]; total: number; pagina: number; pagini: number };
+export type AdminAuditEntry = AdminActivity & {
+  actor: { id: string | null };
+  entitate: { tip: 'RAPORTARE' | 'ANUNT' | 'CONFIGURARI' | 'CATALOG' | 'CONT'; id: string | null };
+  motiv: string;
+};
+export type AdminAudit = { intrari: AdminAuditEntry[]; total: number; pagina: number; pagini: number };
 
 export class ApiError extends Error {
   readonly status: number;
 
-  constructor(status: number) {
-    super('Solicitarea nu a putut fi finalizată.');
+  constructor(status: number, message = 'Solicitarea nu a putut fi finalizată.') {
+    super(message);
     this.status = status;
   }
 }
@@ -50,3 +55,25 @@ export const adminApi = {
     return request<AdminAudit>('jurnal?' + query.toString(), undefined, 'admin');
   },
 };
+
+
+export async function catalogRequest<T>(path: string, method = 'GET', payload?: FormData | object): Promise<T> {
+  const headers = new Headers({ Accept: 'application/json' });
+  if (method !== 'GET') {
+    const { token } = await request<{ token: string }>('csrf');
+    headers.set('X-CSRF-Token', token);
+  }
+  const form = payload instanceof FormData;
+  if (payload && !form) headers.set('Content-Type', 'application/json');
+  const response = await fetch('/api/' + path, {
+    method, credentials: 'same-origin', headers,
+    body: form ? payload : payload ? JSON.stringify(payload) : undefined,
+  });
+  if (!response.ok) {
+    const result = await response.json().catch(() => ({})) as { message?: unknown };
+    const message = typeof result.message === 'string' ? result.message : undefined;
+    throw new ApiError(response.status, message);
+  }
+  if (response.status === 204) return undefined as T;
+  return response.json();
+}

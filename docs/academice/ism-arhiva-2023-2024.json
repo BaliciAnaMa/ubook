@@ -1,0 +1,24 @@
+{
+  "preview": false,
+  "entries": [
+    {
+      "faculty": "Facultatea de Inginerie",
+      "programCode": "ISM",
+      "program": "Ingineria sistemelor multimedia",
+      "studyForm": "IF",
+      "duration": 4,
+      "cohort": 2023,
+      "academicYear": "2023-2024",
+      "version": "Arhiva 2023–2024",
+      "disciplineKey": "ISM.101.FO",
+      "code": "ISM.101.FO",
+      "name": "Limbaje de programare",
+      "year": 1,
+      "semester": 1,
+      "credits": 5,
+      "source": "https://inginerie.ulbsibiu.ro/wp-content/uploads/2023/10/ISM.pdf#page=1",
+      "consultedAt": "2026-12-24",
+      "bibliography": []
+    }
+  ]
+}

@@ -137,3 +137,15 @@ A treia propunere combină preferințele pentru înlocuitor (3/8) și notificare
 - Denumirile disciplinelor menționate sunt relatări ale participanților. Programa și bibliografiile oficiale necesită verificare separată în CURRICULUM.md.
 - Cerința P64 privind trei interviuri individuale în ani diferiți necesită confirmarea profesorului că acceptă chestionarul sau completarea cu trei interviuri individuale reale. Q-018 rămâne deschisă.
 - Feedbackul după demonstrarea aplicației și anunțurile reale vor fi colectate ulterior, cu acord. În prezent nu există dovezi furnizate pentru aceste activități.
+
+## Întrebări și răspunsuri propuse pentru validare ulterioară
+
+Responsabilul proiectului a formulat cele trei perechi de întrebări și răspunsuri de mai jos la 30 decembrie 2026. Acestea sunt materiale de lucru pentru interviuri viitoare. Participanții din cercetarea inițială nu le-au formulat, iar statisticile și dovezile de cercetare rămân cele documentate mai sus.
+
+| Subiect | Întrebare propusă | Răspuns de lucru, formulat de responsabil |
+|---|---|---|
+| Expirarea schimbului | Ce ar trebui să se întâmple dacă un participant nu răspunde la termen? | Schimbul expiră automat, materialul se eliberează, participanții sunt notificați, iar aplicația caută alternative. |
+| Anularea după acceptare | Cum ar trebui gestionată anularea după acordul tuturor? | Anularea cere acordul tuturor. După ce a început predarea, disputa se soluționează cu administratorul. |
+| Confirmare unilaterală | Ce ar trebui să se întâmple dacă unul confirmă predarea, iar celălalt nu confirmă primirea? | Materialul rămâne blocat. Celălalt participant este notificat, iar situația poate fi raportată. |
+
+Aprobările de produs sunt consemnate separat în [D-027–D-029](docs/agents/DECISIONS.md). Q-018 rămâne deschisă pentru dovezile academice ale interviurilor individuale.

@@ -1,4 +1,5 @@
 import bcrypt from "bcrypt";
+import { lockActiveAdministrators } from "./account-locks.js";
 import { loadConfig } from "./config.js";
 import { createPrisma } from "./database.js";
 import { domainAllowed, isPasswordAllowed, normalizeEmail } from "./security.js";
@@ -61,6 +62,7 @@ async function run() {
   const db = createPrisma(config.databaseUrl);
   try {
     await db.$transaction(async tx => {
+      await lockActiveAdministrators(tx);
       if (action === "creeaza") {
         const created = await tx.account.create({ data: {
           email, passwordHash: passwordHash!, role: "ADMINISTRATOR", verifiedAt: new Date(),
@@ -101,7 +103,7 @@ async function run() {
         : action === "retrogradeaza" ? "REVOCARE_ROL_ADMINISTRATOR" : "RECUPERARE_ADMINISTRATOR";
       await tx.administrativeAction.create({ data: { accountId: account.id, action: auditAction, actor, reason } });
       await tx.session.deleteMany({ where: { accountId: account.id } });
-    });
+    }, { isolationLevel: "ReadCommitted" });
     console.info("Operațiunea administrativă a fost înregistrată.");
   } finally {
     await db.$disconnect();

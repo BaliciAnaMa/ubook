@@ -29,6 +29,9 @@ Proiectul a fost redenumit din ULBooks în UBook la 2026-12-09. Mențiunile din 
 - D-024 · Înscriere instituțională cu limită comună de expediere
 - D-025 · Cont dedicat Administrator prin operare securizată
 - D-026 · Temă luminoasă la prima vizită
+- D-027 · Expirarea propunerii de schimb neconfirmate
+- D-028 · Acordul de anulare și disputa după începerea predării
+- D-029 · Rezervarea cu o singură confirmare a predării
 
 ### [Hosting](decisions/hosting.md)
 - D-010 · Găzduire planificată pe AWS EC2
@@ -258,3 +261,30 @@ Proiectul a fost redenumit din ULBooks în UBook la 2026-12-09. Mențiunile din 
 - **Evidence:** Aprobarea explicită a temei luminoase implicite și a memorării alegerii.
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-26
+
+## D-027 · Expirarea propunerii de schimb neconfirmate
+- **Status:** approved
+- **Date:** 2026-12-30
+- **Rule:** La termen, propunerea fără acord unanim expiră. Materialele se eliberează, participanții primesc o notificare în aplicație, iar căutarea alternativelor continuă. Aceeași combinație de participanți și materiale nu este retrimisă automat.
+- **Why:** Materialele redevin disponibile când acordul nu s-a obținut la termen.
+- **Evidence:** Q-019 și aprobarea explicită a responsabilului. Formularea de interviu este propusă pentru validare ulterioară.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-30
+
+## D-028 · Acordul de anulare și disputa după începerea predării
+- **Status:** approved
+- **Date:** 2026-12-30
+- **Rule:** După acceptare, anularea cere acordul tuturor până la prima confirmare de predare ori primire. După acea confirmare, participanții pot continua predarea sau pot semnala o dispută. În dispută, materialele rămân blocate până la soluționarea manuală, auditată, pe fiecare material.
+- **Why:** Materialele deja predate cer o verificare a situației fizice înainte de eliberarea blocărilor.
+- **Evidence:** Q-020 și aprobarea explicită a responsabilului. Formularea de interviu este propusă pentru validare ulterioară.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-30
+
+## D-029 · Rezervarea cu o singură confirmare a predării
+- **Status:** approved
+- **Date:** 2026-12-30
+- **Rule:** Dacă există o singură confirmare, materialul rămâne blocat și după expirarea termenului. Celălalt participant este notificat și poate confirma ulterior. Participanții pot raporta cazul pentru clarificare auditată.
+- **Why:** O confirmare poate semnala că materialul a fost deja transmis.
+- **Evidence:** Q-022 și aprobarea explicită a responsabilului. Formularea de interviu este propusă pentru validare ulterioară.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-30

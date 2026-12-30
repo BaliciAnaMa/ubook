@@ -94,3 +94,50 @@ Proba manuală din `.github/workflows/cd.yml` este limitată la `main` și envir
 ## Reluare — aprobarea publicării
 
 Designul Student și Administrator a fost aprobat. Elementul „În pregătire” a fost eliminat din navigarea Student. Urmează CI, publicarea și activarea instituțională verificată. Catalogul începe după confirmarea lansării.
+
+## Reluare — PR #9 și verificarea EC2
+
+- Ramura `feat/fundatie-vizuala` este publicată. [PR #9](https://github.com/BaliciAnaMa/ubook/pull/9) conține candidatul aprobat și eliminarea meniului „În pregătire” în `3a8df1b`.
+- Înainte de merge, preflight-ul SSM din sesiunea administrativă a întors AccessDenied înainte de executarea comenzii. Free Plan era activ, credit 107,500129 USD. Așteaptă reautentificarea profilului `ubook-proiect`, reia preflight-ul și verifică CI. Merge-ul declanșează deploy. După CD verde, instalează Compose și CLI-ul actualizate și activează modul instituțional sub lock, cu revenire la configurația anterioară dacă API-ul nu este sănătos. Scriptul temporar pregătit este `/tmp/ubook-activate-institutional.sh`; verifică-l înainte de aplicare.
+- Nu s-a schimbat configurația live. Adminul dedicat se creează numai după instalarea scriptului, iar contul instituțional păstrează rolul. Etapa catalog începe după lansare verificată.
+
+- CI pentru PR #9 a trecut la push (52122350566) și pull_request (52122356067). Merge-ul este în așteptare până la verificarea accesului administrativ EC2.
+
+## Reluare — versiunea vizuală live și catalogul P64
+
+- PR #9 a fost integrat prin `1d85ae3`. CI [52122933321](https://github.com/BaliciAnaMa/ubook/actions/runs/52122933321) și CD [52123178957](https://github.com/BaliciAnaMa/ubook/actions/runs/52123178957) au trecut. API health este 200. Configurația persistentă folosește modul instituțional cu Brevo și plafon 240, cu pilotul păstrat pentru revenire.
+- CLI-ul root pentru administratorul dedicat este instalat. Utilizatoarea introduce datele direct în sesiunea interactivă EC2. Contul instituțional își păstrează rolul până la confirmarea noului cont.
+- Ramura `feat/discipline-catalog` conține [planul Graffino](docs/PLAN-CATALOG-P64.md). Urmează aprobarea modelului detaliat și a opțiunii pentru imagini. Datele academice curente rămân de verificat din planurile și fișele oficiale. Nu importa rândurile de arhivă în seed-ul curent.
+
+## Reluare — discipline, catalog și imagini
+
+- Ramura `feat/discipline-catalog` continuă planul `fab3820`. Catalogul, disciplinele, anunțurile, moderarea și imaginile folosesc migrări versionate și operațiuni autorizate pe server.
+- Import local verificat: o poziție ISM din arhiva oficială 2023–2024, apoi zero inserări la rerulare. Această poziție servește previzualizării de arhivă. Planurile și fișele aplicabile celor cinci programe în 2026–2027 trebuie validate înainte de popularea catalogului curent.
+- Candidatul stochează imaginile ca fișiere WebP pe un director persistent. Lansarea necesită verificarea montării și o copie coerentă cu MySQL, conform [ghidului](docs/DEPLOY.md).
+- Producția păstrează versiunea validată prin PR #9. Candidatul integrează lista de dorințe cu notificări, rezervările și confirmarea bilaterală. Cele patru teste focalizate pentru aceste module și catalog au trecut pe MySQL local. Înainte de lansare, verifică migrarea de la zero, testele MySQL, navigarea și protecția accesului. Menține Q-019 și Q-020 deschise pentru comportamentele schimbului circular încă nedecise.
+
+- Reluare după acest punct: integrează și verifică evaluările, conversațiile private, raportările și schimburile circulare. Păstrează rolurile și permisiunile existente.
+
+## Reluare — fluxurile P64 integrate în candidat
+
+- `0c46d62` salvează catalogul, imaginile, lista de dorințe și rezervările. Candidatul adaugă chatul privat, notificările necitite, raportările cu acord explicit pentru mesajul ales, auditarea soluționării, evaluările după rezervări predate și schimburile circulare cu materiale concrete.
+- MySQL local are 13 migrări aplicate. Cele opt teste focalizate de integrare au trecut, inclusiv generarea ciclului de trei persoane, exclusivitatea rezervării, refuzul, eliberarea, expirarea și confirmările. Rularea paralelă a fișierelor a produs conflicte între importurile sintetice. Testele de integrare rulează acum serial între fișiere, păstrând probele concurente în interiorul testelor. Suita unitară și de configurare a trecut 59 de teste, iar validatorul a trecut cu și fără `--fix`.
+- Regulile temporare ale candidatului eliberează la termen propunerile neconfirmate și nu repropun automat un ciclu cu aceiași participanți și aceleași materiale. Q-019 rămâne pentru validare. Q-020 rămâne deschisă pentru anularea după acord sau predare parțială. Evaluările după schimbul circular folosesc același agregat anonim ca evaluările rezervărilor. Cele două teste MySQL pentru evaluări și schimburi au trecut din nou după ultima migrare.
+- Înainte de PR și publicare: verifică fluxurile în browser cu rolurile Student și Administrator, completează sursele 2026–2027 și bibliografiile verificabile, apoi validează montarea EBS, copia criptată pereche și restaurarea MySQL plus imagini. Nu publica datele sintetice sau disciplina de arhivă ca date academice curente. Producția păstrează versiunea din PR #9.
+
+- Previzualizare locală: `http://localhost:4186`. Proba HTTP a confirmat autentificarea, autorizarea și deconectarea conturilor sintetice Student și Administrator, sănătatea MySQL și răspunsurile `noindex` ale rutelor noi. Proba Chromium finală a fost blocată de biblioteca de sistem `libnspr4.so`. Verificarea vizuală a întregului candidat rămâne de făcut în browser.
+
+## Reluare — remedierea sesiunii și candidatul verificat în browser
+
+- În `1ed3730`, pe `feat/discipline-catalog`, interfața Student sincronizează sesiunea după schimbarea contului într-o filă a aceluiași browser și revalidează rolul prin API. Testul Chromium reproduce scenariul. Cererile Student păstrează autorizarea NestJS.
+- Navigare Student laterală adaptabilă, profil separat, dashboard cu date API, catalog cu disciplină, an, categorie și interval de preț, revenire la filtre, fotografii selectate și previzualizate în formular. Panoul Administrator are tabele, import manual cu sursă și setări persistente auditate.
+- Seed sintetic rulat de două ori numai pe MySQL local: 6 conturi, 15 anunțuri, 13 imagini la prima rulare și zero imagini suplimentare la a doua. [Instrucțiuni](README.md#set-local-pentru-demonstrație).
+- Aplicația locală este la `http://localhost:4186`. Probele au verificat în Chromium publicarea cu fotografie, filtrele, mesajul către titular, sesizarea soluționată de Administrator, rezervarea, predarea bilaterală și evaluarea între două conturi Student. TypeScript, lint, build, 66 teste unitare/de configurare, 27 teste MySQL/HTTP, 5 teste Chromium, 2 teste de livrare și validatorul au trecut.
+- Punct de reluare pentru lansare: [auditul P64](docs/AUDIT-P64.md). Obține lotul academic 2026–2027, verifică restaurarea perechii MySQL–imagini și clarifică Q-019/Q-020 înainte de publicare. Versiunea live corespunde PR #9. GitHub CI/CD pentru candidat așteaptă PR și aprobare.
+
+## Reluare — candidat beta și condiții de lansare
+
+- `1345db5` integrează chatul cu actualizare automată, administrarea utilizatorilor, navigarea și finisarea ecranelor Student. `ae56588` consemnează copia criptată și proba izolată de restaurare MySQL–imagini. Rezultatul verifică referințele din MySQL, identitatea octeților fișierului WebP și excluderea imaginilor orfane.
+- `551d534` implementează D-027–D-029. Expirarea propunerilor notifică participanții, anularea după acceptare cere vot unanim înaintea predării, iar disputele păstrează blocările până la soluționarea auditată. Rezervarea cu o singură confirmare rămâne blocată după termen și poate fi raportată. Formulările din INTERVIEW.md sunt propuneri de validat ulterior, distincte de cercetarea deja colectată.
+- Laboratorul local a aplicat toate cele 17 migrări de la zero. Integrarea MySQL/HTTP a trecut 28/28, inclusiv autorizarea, rezervarea concurentă, notificările, schimburile și autentificarea prin Mailpit. Proba vizuală a acoperit 7 pagini Student și 5 Administrator la 390 și 1280 px, în ambele teme. Caddyfile a trecut validarea locală. Rutele private valide trimit noindex, iar formele de URL inexistente primesc 404.
+- Înainte de merge: verifică CI pe PR, spațiul și memoria EC2 prin acces autorizat, montarea EBS pentru imagini și instalează fișierele de operare aprobate, inclusiv utilitarul pentru copia pereche. Configurează pe instanță `REGISTRATION_MODE=pilot` și adresele autorizate, cu Brevo activ și secretele în fișierul protejat. Workflow-ul deploy declanșează publicarea la merge pe main. Proba reală Brevo cu noul candidat, persistarea imaginilor live și verificarea rollbackului după această lansare au loc după aprobare. Beta poate fi testată cu acoperire academică parțială, fără seed sintetic în producție.

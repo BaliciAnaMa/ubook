@@ -13,11 +13,15 @@ test('Pagina publică are titlu și conținut HTML fără executarea JavaScript'
 });
 
 test('Rutele private au noindex și rutele necunoscute răspund HTTP 404', async () => {
-  for (const route of ['/inregistrare', '/confirma-adresa', '/autentificare', '/cont']) {
+  for (const route of ['/inregistrare', '/confirma-adresa', '/autentificare', '/cont', '/administrare/utilizatori', '/materiale/publica', '/mesaje/648a919f-51ee-4dbd-b9cd-d9a0a078e777']) {
     const response = await fetch(base + route);
     assert.equal(response.status, 200);
     assert.match(response.headers.get('x-robots-tag') ?? '', /noindex/);
   }
-  assert.equal((await fetch(base + '/ruta-necunoscuta')).status, 404);
+  for (const route of ['/ruta-necunoscuta', '/administrare/necunoscut', '/materiale/fara/ruta', '/mesaje/fara/ruta']) {
+    const response = await fetch(base + route);
+    assert.equal(response.status, 404, route);
+    assert.match(response.headers.get('x-robots-tag') ?? '', /noindex/);
+  }
   assert.equal((await fetch(base + '/assets/inexistent.js', { headers: { Accept: 'text/html' } })).status, 404);
 });

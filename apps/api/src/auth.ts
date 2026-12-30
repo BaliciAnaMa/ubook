@@ -203,6 +203,14 @@ export class Auth {
       if (!validPassword || !matches || !account?.verifiedAt || account.suspendedAt ||
           (account.role !== "ADMINISTRATOR" && !domainAllowed(email, this.config.domains))) return null;
 
+      // Suspendarea și revocarea sesiunilor folosesc același lock pe cont.
+      const [current] = await tx.$queryRaw<{ role: "ADMINISTRATOR" | "STUDENT"; passwordHash: string }[]>`
+        SELECT role, passwordHash FROM Account
+        WHERE id = ${account.id} AND verifiedAt IS NOT NULL AND suspendedAt IS NULL FOR UPDATE
+      `;
+      if (!current || current.passwordHash !== account.passwordHash ||
+          (current.role !== "ADMINISTRATOR" && !domainAllowed(email, this.config.domains))) return null;
+
       const token = createToken();
       if (oldSession && isNonce(oldSession)) {
         await tx.session.deleteMany({ where: { tokenHash: hashToken(oldSession) } });
@@ -214,14 +222,14 @@ export class Auth {
         lastActivityAt: now,
       } });
       await tx.authAttempt.delete({ where: { key: pair } });
-      return { user: { email: account.email, role: account.role }, token };
+      return { user: { email: account.email, role: current.role }, token };
     }, { timeout: 15_000 });
     if (!result) throw new UnauthorizedException(invalidLogin);
     if ("limited" in result) throw rateLimitError();
     return result;
   }
 
-  async session(token: string | undefined) {
+  async session(token: string | undefined, { trackActivity = true } = {}) {
     if (!token || !isNonce(token)) throw new UnauthorizedException("Autentifică-te pentru a continua.");
     const now = new Date();
     const where = {
@@ -233,9 +241,11 @@ export class Auth {
     const db = this.database.client;
     const session = await db.session.findFirst({ where, select: { account: { select: { email: true, role: true } } } });
     if (!session) throw new UnauthorizedException("Sesiunea nu mai este activă.");
-    const updated = await db.session.updateMany({ where, data: { lastActivityAt: now } });
-    if (updated.count !== 1 ||
-        (session.account.role !== "ADMINISTRATOR" && !domainAllowed(session.account.email, this.config.domains))) {
+    if (session.account.role !== "ADMINISTRATOR" && !domainAllowed(session.account.email, this.config.domains)) {
+      throw new UnauthorizedException("Sesiunea nu mai este activă.");
+    }
+    // Citirile automate nu trebuie să țină deschisă o sesiune inactivă.
+    if (trackActivity && (await db.session.updateMany({ where, data: { lastActivityAt: now } })).count !== 1) {
       throw new UnauthorizedException("Sesiunea nu mai este activă.");
     }
     return session.account;

@@ -1,11 +1,18 @@
+import { ExchangePage } from './exchanges';
+import { ConversationPage, Inbox } from './messages';
+import { ReservationsPage } from './reservations';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowRight, BookOpen, CheckCircle, CircleAlert, Eye, EyeOff, Gift, GraduationCap, LockKeyhole, LogOut, Mail, Moon, Repeat2, ShoppingBag, Sun, Tag, UserRound } from 'lucide-react';
+import { ArrowRight, Bell, CheckCircle, CircleAlert, Eye, EyeOff, Gift, LockKeyhole, LogOut, Mail, Moon, Repeat2, ShoppingBag, Sun, Tag, UserRound } from 'lucide-react';
 import { api, ApiError, type Session } from './api';
 import { AdminPanel } from './admin';
+import { DisciplineList, DisciplinePageView } from './academic';
+import { ListingDetail, ListingEditor, ListingList } from './catalog';
+import { StudentDashboard, StudentLayout, StudentProfile } from './student';
+import { NotificationsPage, WishlistPage } from './wishlist';
 import { confirmationToken, emailError, passwordError } from './validare';
 import campus from './assets/campus.svg';
-import cycle from './assets/ciclu.svg';
+import { CycleDiagram } from './cycle-diagram';
 import logoLight from './assets/sigla-compacta-light.svg';
 import logoDark from './assets/sigla-compacta-dark.svg';
 import fullLight from './assets/sigla-completa-light.svg';
@@ -14,6 +21,13 @@ import fullDark from './assets/sigla-completa-dark.svg';
 const slogan = 'Cărțile circulă. Cunoașterea rămâne.';
 const temporaryError = 'A apărut o problemă. Încearcă din nou.';
 const mailLimit = 'Am atins limita de e-mailuri pentru moment. Revino mai târziu ca să ceri un link nou.';
+const sessionChangeKey = 'ubook-sesiune-modificata';
+
+function notifySessionChange() {
+  try { localStorage.setItem(sessionChangeKey, crypto.randomUUID()); }
+  catch { /* La revenirea în filă, sesiunea se reverifică pe server. */ }
+}
+
 const homeFor = (session: Session) => session.role === 'ADMINISTRATOR' ? '/administrare' : '/cont';
 const confirmationNotice = 'Dacă adresa poate fi confirmată, vei primi un e-mail cu instrucțiuni.';
 
@@ -65,10 +79,11 @@ function Header({ session, onLogout }: { session?: Session; onLogout: () => Prom
         <button className="icon-button" type="button" aria-label={next} data-tooltip={next} onClick={toggle}>
           {theme === 'dark' ? <Sun aria-hidden="true" size={20} /> : <Moon aria-hidden="true" size={20} />}
         </button>
+        {session?.role === 'STUDENT' && <NavLink className="icon-button" aria-label="Notificări" data-tooltip="Notificări" to="/notificari"><Bell aria-hidden="true" size={20} /></NavLink>}
         {session && <details className="profile-menu">
           <summary className="icon-button" aria-label="Contul meu" data-tooltip="Contul meu"><UserRound aria-hidden="true" size={20} /></summary>
           <div className="profile-popover stack">
-            <Link to={session.role === 'ADMINISTRATOR' ? '/administrare/profil' : '/cont#profil'}>Contul meu</Link>
+            <Link to={session.role === 'ADMINISTRATOR' ? '/administrare/profil' : '/profil'}>Contul meu</Link>
             <button type="button" onClick={logout} disabled={loggingOut}><LogOut aria-hidden="true" size={18} />{loggingOut ? 'Se deconectează…' : 'Deconectare'}</button>
             {error && <p className="error" role="alert">{error}</p>}
           </div>
@@ -79,10 +94,11 @@ function Header({ session, onLogout }: { session?: Session; onLogout: () => Prom
 }
 
 function Footer({ authenticated }: { authenticated: boolean }) {
-  return <footer><div className="wrapper footer-grid">
-    <div><Brand complete /></div>
-    <p>Proiect studențesc realizat în cadrul disciplinei Tehnologii Web II, Facultatea de Inginerie, ULBS.</p>
-    <nav aria-label="Navigare în subsolul paginii"><Link to="/">Acasă</Link> · <Link to={authenticated ? "/cont" : "/autentificare"}>{authenticated ? "Contul meu" : "Autentificare"}</Link></nav>
+  return <footer><div className="wrapper footer-beta">
+    <div className="stack"><Brand complete /><p>Bursa studențească de cărți și materiale de studiu.</p></div>
+    <div className="stack"><h2>Utilizare</h2><p>Explorează, oferă sau schimbă materiale cu alți studenți. Predarea are loc în campus.</p>
+      <nav className="actions" aria-label="Navigare în subsol"><Link to="/">Acasă</Link><Link to={authenticated ? "/cont" : "/autentificare"}>{authenticated ? "Contul meu" : "Autentificare"}</Link></nav></div>
+    <div className="stack"><h2>Confidențialitate</h2><p>Adresa instituțională servește la verificarea contului. Datele de contact nu apar în anunțuri.</p><small>© UBook</small></div>
   </div></footer>;
 }
 
@@ -104,7 +120,7 @@ export function Home({ authenticated }: { authenticated: boolean }) {
       <div className="art-panel"><CampusArt /></div>
     </section>
     <section className="section stack" aria-labelledby="roluri-materiale">
-      <div className="stack"><h2 id="roluri-materiale">O a doua viață pentru materialele de studiu</h2><p className="muted">Cumpărarea, vânzarea, schimbul și donația vor fi disponibile într-o etapă ulterioară.</p></div>
+      <div className="stack"><h2 id="roluri-materiale">O a doua viață pentru materialele de studiu</h2><p className="muted">Autentifică-te pentru a explora materialele și a publica propriile anunțuri.</p></div>
       <div className="feature-strip">
         {offers.map(({ label, text, icon: Icon, kind }) => <div key={label} className={'stack offer-' + kind}><span className={'pictogram ' + kind}><Icon size={20} aria-hidden="true" /></span><h3>{label}</h3><p className="muted">{text}</p></div>)}
       </div>
@@ -112,14 +128,14 @@ export function Home({ authenticated }: { authenticated: boolean }) {
     <section className="editorial stack section" aria-labelledby="cum-functioneaza">
       <h2 id="cum-functioneaza">Cum funcționează?</h2>
       <ol className="steps">
-        <li><strong>Folosește adresa instituțională</strong><p>Primești un link de confirmare.</p></li>
+        <li><strong>Folosește adresa instituțională</strong><p>În beta, trimiterea linkului de confirmare este disponibilă adreselor autorizate pentru pilot.</p></li>
         <li><strong>Alege parola</strong><p>După confirmare îți finalizezi contul.</p></li>
         <li><strong>Intră în cont</strong><p>Autentifică-te cu adresa confirmată.</p></li>
       </ol>
     </section>
     <section className="editorial hero">
-      <div className="stack"><p className="eyebrow">Concept pentru o etapă ulterioară</p><h2>Schimburi inteligente între studenți</h2><p>Doi sau trei colegi își pot transmite materialele astfel încât fiecare să primească ceea ce caută. Schimbul are loc doar dacă toți participanții sunt de acord.</p></div>
-      <img className="cycle-art" src={cycle} alt="Trei studenți își transmit materialele pe rând, formând un cerc." />
+      <div className="stack"><p className="eyebrow">Schimburi în campus</p><h2>Schimburi inteligente între studenți</h2><p>Doi sau trei colegi își pot transmite materialele astfel încât fiecare să primească ceea ce caută. Schimbul are loc doar dacă toți participanții sunt de acord.</p></div>
+      <CycleDiagram />
     </section>
   </main>;
 }
@@ -364,40 +380,6 @@ function Confirmation({ previousEmail }: { previousEmail: string }) {
   </main>;
 }
 
-function Account({ session }: { session: Session | null | undefined }) {
-  if (session === null) return <Navigate to="/autentificare" replace />;
-  if (!session) return <main className="wrapper stack" id="continut" tabIndex={-1}><p role="status">Se verifică sesiunea…</p></main>;
-
-  return <main className="wrapper student-dashboard" id="continut" tabIndex={-1}>
-    <section className="editorial account-welcome" aria-labelledby="bun-venit">
-      <div className="stack">
-        <span className="pictogram gift"><GraduationCap aria-hidden="true" /></span>
-        <h1 id="bun-venit">Acasă</h1>
-        <p>Bine ai venit în UBook. Aici, cărțile și materialele de studiu circulă între colegi.</p>
-        <a className="account-link" href="#profil">Vezi profilul <ArrowRight aria-hidden="true" size={18} /></a>
-      </div>
-      <CampusArt />
-    </section>
-
-    <nav className="account-nav" aria-label="În contul meu">
-      <a href="#bun-venit"><GraduationCap aria-hidden="true" size={18} /> Acasă</a>
-      <a href="#materiale"><BookOpen aria-hidden="true" size={18} /> Materiale de studiu</a>
-      <a href="#profil"><UserRound aria-hidden="true" size={18} /> Profil</a>
-    </nav>
-
-    <section id="materiale" className="card stack account-next" aria-labelledby="titlu-materiale">
-      <span className="pictogram blue"><BookOpen aria-hidden="true" /></span>
-      <h2 id="titlu-materiale">Materiale de studiu</h2>
-      <p className="muted">Catalogul și anunțurile vor apărea aici când devin disponibile.</p>
-    </section>
-    <section id="profil" className="card account-profile stack" aria-labelledby="titlu-profil">
-      <span className="pictogram blue"><UserRound aria-hidden="true" /></span>
-      <h2 id="titlu-profil">Profilul meu</h2>
-      <dl><div><dt>Adresă instituțională</dt><dd>{session.email}</dd></div><div><dt>Rol</dt><dd>{session.role === 'STUDENT' ? 'Student' : 'Administrator'}</dd></div></dl>
-    </section>
-  </main>;
-}
-
 export function App() {
   const [session, setSession] = useState<Session | null>();
   const [registrationEmail, setRegistrationEmail] = useState('');
@@ -405,34 +387,67 @@ export function App() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const locationChanged = useRef(false);
+  const sessionRevision = useRef(0);
+
   useEffect(() => {
     let active = true;
-    api.session().then((value) => {
-      if (active) setSession(value);
-    }).catch((error: unknown) => {
-      if (!active) return;
-      if (error instanceof ApiError && error.status === 401) setSession(null);
-      else setSessionError(true);
-    });
-    return () => { active = false; };
+    function refresh() {
+      const revision = ++sessionRevision.current;
+      api.session().then(value => {
+        if (!active || revision !== sessionRevision.current) return;
+        setSessionError(false);
+        setSession(value);
+      }).catch((error: unknown) => {
+        if (!active || revision !== sessionRevision.current) return;
+        const expired = error instanceof ApiError && error.status === 401;
+        setSessionError(!expired);
+        if (expired) setSession(null);
+      });
+    }
+    const changed = (event: StorageEvent) => {
+      if (event.key === sessionChangeKey) {
+        setSession(undefined);
+        refresh();
+      }
+    };
+    refresh();
+    window.addEventListener('storage', changed);
+    window.addEventListener('focus', refresh);
+    return () => {
+      active = false;
+      window.removeEventListener('storage', changed);
+      window.removeEventListener('focus', refresh);
+    };
   }, []);
 
   useEffect(() => {
-    const titles: Record<string, string> = { '/': 'Bursa de cărți și materiale între studenți', '/inregistrare': 'Înregistrare', '/autentificare': 'Autentificare', '/confirma-adresa': 'Confirmarea adresei', '/cont': 'Contul meu' };
-    document.title = 'UBook – ' + (pathname === '/administrare' || pathname.startsWith('/administrare/') ? 'Administrare' : (titles[pathname] ?? 'Pagină indisponibilă'));
+    const titles: Record<string, string> = { '/': 'Bursa de cărți și materiale între studenți', '/inregistrare': 'Înregistrare', '/autentificare': 'Autentificare', '/confirma-adresa': 'Confirmarea adresei', '/cont': 'Acasă', '/profil': 'Profilul meu', '/discipline': 'Discipline', '/materiale': 'Catalog de materiale', '/anunturile-mele': 'Anunțurile mele', '/lista-de-dorinte': 'Lista de dorințe', '/notificari': 'Notificări', '/rezervari': 'Rezervări', '/mesaje': 'Mesaje private', '/schimburi': 'Schimburi circulare' };
+    document.title = 'UBook – ' + (pathname === '/administrare' || pathname.startsWith('/administrare/') ? 'Administrare' : (titles[pathname] ?? (pathname.startsWith('/mesaje/') ? 'Conversație' : pathname.startsWith('/materiale/') ? 'Anunț' : pathname.startsWith('/discipline/') ? 'Disciplină' : 'Pagină indisponibilă')));
     if (locationChanged.current) document.getElementById('continut')?.focus();
     locationChanged.current = true;
   }, [pathname]);
 
   async function logout() {
     await api.logout();
+    sessionRevision.current++;
     setSession(null);
+    notifySessionChange();
     navigate('/autentificare', { replace: true });
   }
   function login(value: Session) {
+    sessionRevision.current++;
     setSessionError(false);
     setRegistrationEmail('');
     setSession(value);
+    notifySessionChange();
+  }
+
+  function catalogAccess(content: ReactNode, studentOnly = false) {
+    if (sessionError) return <main className="wrapper" id="continut" tabIndex={-1}><p role="alert">Sesiunea nu a putut fi verificată.</p></main>;
+    if (session === null) return <Navigate to="/autentificare" replace />;
+    if (!session) return <main className="wrapper" id="continut" tabIndex={-1}><p role="status">Se verifică sesiunea…</p></main>;
+    if (studentOnly && session.role !== 'STUDENT') return <Navigate to="/administrare" replace />;
+    return session.role === 'STUDENT' ? <StudentLayout key={session.email}>{content}</StudentLayout> : content;
   }
 
   return <>
@@ -443,9 +458,21 @@ export function App() {
       <Route path="/inregistrare" element={session ? <Navigate to={homeFor(session)} replace /> : <CredentialsForm registration onLogin={login} onRegister={setRegistrationEmail} key="register" />} />
       <Route path="/autentificare" element={session ? <Navigate to={homeFor(session)} replace /> : <CredentialsForm registration={false} onLogin={login} onRegister={setRegistrationEmail} key="login" />} />
       <Route path="/confirma-adresa" element={<Confirmation previousEmail={registrationEmail} />} />
-      <Route path="/cont" element={sessionError
-        ? <main className="wrapper stack" id="continut" tabIndex={-1}><h1>Contul meu</h1><p role="alert">Sesiunea nu a putut fi verificată.</p><div><button type="button" onClick={() => window.location.reload()}>Încearcă din nou</button></div></main>
-        : session?.role === 'ADMINISTRATOR' ? <Navigate to="/administrare" replace /> : <Account session={session} />} />
+      <Route path="/cont" element={catalogAccess(<StudentDashboard illustration={<CampusArt />} />, true)} />
+      <Route path="/profil" element={catalogAccess(session ? <StudentProfile session={session} /> : null, true)} />
+      <Route path="/discipline" element={catalogAccess(<main className="wrapper stack" id="continut" tabIndex={-1}><h1>Discipline</h1><DisciplineList /></main>)} />
+      <Route path="/discipline/:id" element={catalogAccess(<DisciplinePageView canSaveWish={session?.role === 'STUDENT'} />)} />
+      <Route path="/materiale" element={catalogAccess(<main className="wrapper stack" id="continut" tabIndex={-1}><h1>Catalog de materiale</h1><ListingList /></main>)} />
+      <Route path="/materiale/publica" element={catalogAccess(<ListingEditor />, true)} />
+      <Route path="/materiale/:id" element={catalogAccess(<ListingDetail canReserve={session?.role === 'STUDENT'} />)} />
+      <Route path="/materiale/:id/editare" element={catalogAccess(<ListingEditor edit />, true)} />
+      <Route path="/anunturile-mele" element={catalogAccess(<main className="wrapper stack" id="continut" tabIndex={-1}><h1>Anunțurile mele</h1><ListingList view="mine" /></main>, true)} />
+      <Route path="/lista-de-dorinte" element={catalogAccess(<WishlistPage />, true)} />
+      <Route path="/mesaje" element={catalogAccess(<Inbox />, true)} />
+      <Route path="/mesaje/:id" element={catalogAccess(<ConversationPage />, true)} />
+      <Route path="/schimburi" element={catalogAccess(<ExchangePage />, true)} />
+      <Route path="/rezervari" element={catalogAccess(<ReservationsPage />, true)} />
+      <Route path="/notificari" element={catalogAccess(<NotificationsPage />, true)} />
       <Route path="/administrare/*" element={
         sessionError
           ? <main className="wrapper stack" id="continut" tabIndex={-1}><h1>Administrare</h1><p role="alert">Sesiunea nu a putut fi verificată.</p></main>

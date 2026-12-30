@@ -54,3 +54,7 @@
   .admin-overview-grid { grid-template-columns: 1fr; }
   .admin-table th, .admin-table td { padding: var(--s2); }
 }
+
+.admin-account-address { overflow-wrap: anywhere; }
+.admin-confirmation { color: var(--text); background: var(--surface); max-width: min(34rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); }
+.admin-confirmation::backdrop { background: rgb(0 0 0 / 55%); }

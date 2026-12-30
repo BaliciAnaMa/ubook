@@ -21,7 +21,7 @@ ip=$(citeste_config UBOOK_PUBLIC_IP)
 mysql_image=$(citeste_config MYSQL_IMAGE)
 [[ "$mysql_image" =~ ^(docker\.io/library/)?mysql(@sha256:|:8\.4\.[0-9]+@sha256:)[0-9a-f]{64}$ ]] ||
   eroare 'MYSQL_IMAGE trebuie fixată prin digest și verificată ca versiune MySQL 8.4.'
-for cale in mysql caddy/data caddy/config backups; do
+for cale in mysql caddy/data caddy/config backups imagini; do
   [[ -d "$director_date/$cale" && ! -L "$director_date/$cale" ]] || eroare "Lipsește directorul persistent $cale."
 done
 
@@ -40,7 +40,7 @@ if [[ ! -f "$versiune_activa" ]]; then
 fi
 
 compose_pentru "$candidat" up -d --wait --wait-timeout 130 mysql
-UBOOK_MANIFEST="$candidat" "$director_productie/backup.sh" creeaza
+UBOOK_MANIFEST="$candidat" "$director_productie/backup.sh" creeaza-pereche
 
 # Păstrează digesturile încercate pentru diagnostic, inclusiv după erori de migrare.
 install -m 0600 "$candidat" "$director_productie/incercare.env"
