@@ -81,10 +81,13 @@ test('Capacitatea insuficientă refuză lansarea înaintea descărcării imagini
 
 test('Backupul și restaurarea obțin același lock înaintea operațiunilor', () => {
   const backup = readFileSync(resource('backup.sh'), 'utf8');
-  for (const action of ['creeaza', 'restaureaza-test', 'roteste']) {
+  for (const action of ['creeaza', 'creeaza-pereche', 'restaureaza-test', 'roteste']) {
     const block = backup.split('  ' + action + ')')[1].split('    ;;')[0];
     assert.match(block, /verifica_datele\s+blocheaza_operatiuni/);
   }
+  const launch = readFileSync(resource('lansare.sh'), 'utf8');
+  assert.match(launch, /for cale in mysql caddy\/data caddy\/config backups imagini/);
+  assert.match(launch, /backup\.sh" creeaza-pereche[\s\S]*run --rm --no-deps migrare/);
 });
 
 test('Pagina statică folosește domeniul oficial și redirecționează accesul prin IP', () => {
@@ -123,4 +126,38 @@ test('Proba OIDC manuală este izolată de publicare și lansare', () => {
   assert.doesNotMatch(probe, /packages:\s*write|send-command|docker|checkout|lansare\.sh/);
   assert.match(probe, /aws sts get-caller-identity/);
   assert.match(probe, /aws freetier get-account-plan-state/);
+});
+
+test('Copia pereche exclude fișierele orfane și validează dimensiunile înainte de restaurare', async () => {
+  const { mkdtemp, mkdir, writeFile, readFile, rm } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { gzipSync } = await import('node:zlib');
+  const dir = await mkdtemp(join(tmpdir(), 'ubook-pereche-'));
+  const helper = resource('copie-pereche.py').pathname;
+  const key = '10000000-1111-2222-3333-444444444444.webp';
+  const data = Buffer.from('RIFF0000WEBP');
+  try {
+    const images = join(dir, 'imagini');
+    const target = join(dir, 'restaurat');
+    const index = join(dir, 'referinte.tsv');
+    const database = join(dir, 'baza.sql.gz');
+    await mkdir(images);
+    await mkdir(target);
+    await writeFile(join(images, key), data);
+    await writeFile(join(images, 'orfan.webp'), data);
+    await writeFile(index, key + '\t' + data.length + '\n');
+    await writeFile(database, gzipSync('SELECT 1;\n'));
+    const archive = spawnSync('python3', [helper, 'creeaza', index, database, images]);
+    assert.equal(archive.status, 0, archive.stderr.toString());
+    const extracted = spawnSync('python3', [helper, 'extrage', target], { input: archive.stdout });
+    assert.equal(extracted.status, 0, extracted.stderr.toString());
+    assert.deepEqual(await readFile(join(target, 'imagini', key)), data);
+    await assert.rejects(readFile(join(target, 'imagini', 'orfan.webp')), { code: 'ENOENT' });
+    assert.notEqual(spawnSync('python3', [helper, 'verifica'], { input: archive.stdout.subarray(0, 1200) }).status, 0);
+    await writeFile(index, key + '\t1\n');
+    assert.notEqual(spawnSync('python3', [helper, 'creeaza', index, database, images]).status, 0);
+    await writeFile(index, '../../secret.webp\t1\n');
+    assert.notEqual(spawnSync('python3', [helper, 'creeaza', index, database, images]).status, 0);
+  } finally { await rm(dir, { recursive: true, force: true }); }
 });

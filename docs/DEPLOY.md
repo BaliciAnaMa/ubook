@@ -2,14 +2,14 @@
 
 ## Stadiu și aprobare
 
-Configurația candidată se află în `deploy/production/` și `.github/workflows/cd.yml`. Instanța existentă servește pagina statică prin Elastic IP. CD și probele de producție așteaptă aprobarea activării. Bugetul personal este 0 lei (D-018).
+Configurația candidată se află în `deploy/production/` și `.github/workflows/cd.yml`. Instanța existentă servește versiunea live din PR #9. Integrarea candidatului beta în main poate declanșa publicarea automată și necesită aprobare. Bugetul personal este 0 lei (D-018).
 
 ## Pregătire
 
 1. Verifică planul AWS activ, soldul, instanța, montarea EBS, spațiul disponibil, memoria și disponibilitatea SSM. Folosește profilul `ubook-proiect` și regiunea `eu-north-1`. Comanda `aws login --profile ubook-proiect --region eu-north-1` deschide autentificarea în browser, dacă este necesară reautentificarea.
-2. Domeniul oficial `ubook-app.duckdns.org` este rezervat și are înregistrarea A `56.228.150.245`. Caddy servește pagina statică și, la lansare, aplicația pe acest hostname. Accesul prin IP redirecționează la hostname.
+2. Domeniul oficial `ubook-app.duckdns.org` este rezervat și are înregistrarea A `56.228.150.245`. Caddy servește aplicația pe acest hostname. Accesul prin IP redirecționează la hostname.
 3. În Brevo Free, adaugă expeditorul UBook și verifică adresa autorizată. Creează o cheie restricționată pentru e-mail tranzacțional, introdu-o exclusiv în configurația protejată de pe server. Verifică dezactivarea urmăririi linkurilor de confirmare și primirea efectivă în căsuța autorizată.
-4. Configurează pe instanță directorul protejat `/opt/ubook/productie` cu fișierele Compose și scripturile aprobate. Creează directoarele persistente mysql, caddy/data, caddy/config și backups sub volumul montat `/srv/ubook-data`. Directorul `/etc/ubook` trebuie protejat cu mod 0700. Configurația `/etc/ubook/productie.env` și cheia backupului `/etc/ubook/backup.passphrase` trebuie să aparțină root, cu mod 0600. Păstrează cheia separat de copia exportată.
+4. Configurează pe instanță directorul protejat `/opt/ubook/productie` cu fișierele Compose și scripturile aprobate. Creează directoarele persistente mysql, caddy/data, caddy/config, backups și imagini sub volumul montat `/srv/ubook-data`. Directorul `/etc/ubook` trebuie protejat cu mod 0700. Configurația `/etc/ubook/productie.env` și cheia backupului `/etc/ubook/backup.passphrase` trebuie să aparțină root, cu mod 0600. Păstrează cheia separat de copia exportată.
 5. Configurează GitHub environment `productie`, restricționat la main. După verificarea subiectului OIDC exact, compus din prefixul imutabil al repository-ului, environmentul `productie` și `workflow_ref` pentru `.github/workflows/cd.yml@refs/heads/main`, configurează providerul, rolul limitat și documentul SSM din `deploy/aws/`. Verifică versiunea SSM Agent și versiunea documentului. Permisiunile sunt limitate la document, instanță, citirea stării execuției și a Free Plan.
 
 ## Configurație protejată
@@ -32,7 +32,7 @@ După aprobarea și configurarea efectivă, scriptul de lansare primește două 
 sudo /opt/ubook/productie/lansare.sh sha256:<DIGEST_API> sha256:<DIGEST_WEB>
 ```
 
-Scriptul verifică volumul și capacitatea înainte de descărcare: minimum 3 GiB pe discul Docker, 1 GiB pe volumul de date și 512 MiB memorie disponibilă. Acestea sunt praguri operaționale conservatoare pentru prima versiune. Verifică manual și volumele viitoare. Scriptul validează Compose și Caddy, descarcă imaginile, pornește MySQL, creează backup criptat și aplică migrările. Pentru CD, migrațiile trebuie să fie compatibile cu versiunea activă cât timp aceasta poate primi scrieri. Migrațiile incompatibile necesită o fereastră de mentenanță și o restaurare verificată, cu aprobare distinctă. La prima lansare pornește Caddy al aplicației după oprirea Caddy static. Verifică public sănătatea API. La eșec, oprește containerele API și Caddy candidate, iar CD raportează eroarea. În cazul eșecului inițial încearcă repornirea paginii statice.
+Scriptul verifică volumul și capacitatea înainte de descărcare: minimum 3 GiB pe discul Docker, 1 GiB pe volumul de date și 512 MiB memorie disponibilă. Acestea sunt praguri operaționale conservatoare pentru prima versiune. Verifică manual și volumele viitoare. Scriptul validează Compose și Caddy, descarcă imaginile, pornește MySQL, creează și validează o copie criptată pereche MySQL–imagini, apoi aplică migrările. Pentru CD, migrațiile trebuie să fie compatibile cu versiunea activă cât timp aceasta poate primi scrieri. Migrațiile incompatibile necesită o fereastră de mentenanță și o restaurare verificată, cu aprobare distinctă. La prima lansare pornește Caddy al aplicației după oprirea Caddy static. Verifică public sănătatea API. La eșec, oprește containerele API și Caddy candidate, iar CD raportează eroarea. În cazul eșecului inițial încearcă repornirea paginii statice.
 
 După o lansare validată, pornirea și oprirea se fac cu manifestul activ:
 
@@ -48,12 +48,12 @@ Verifică `https://ubook-app.duckdns.org/api/health`, certificatul, redirecțion
 ## Backup și recuperare
 
 ```bash
-sudo /opt/ubook/productie/backup.sh creeaza
-sudo /opt/ubook/productie/backup.sh verifica /srv/ubook-data/backups/<COPIE.sql.gz.gpg>
-sudo /opt/ubook/productie/backup.sh restaureaza-test /srv/ubook-data/backups/<COPIE.sql.gz.gpg>
+sudo /opt/ubook/productie/backup.sh creeaza-pereche
+sudo /opt/ubook/productie/backup.sh verifica /srv/ubook-data/backups/<COPIE.tar.gpg>
+sudo /opt/ubook/productie/backup.sh restaureaza-test /srv/ubook-data/backups/<COPIE.tar.gpg>
 ```
 
-Backupul și restaurarea folosesc același lock cu deploy și rollback. Backupul logic este comprimat și criptat AES256 prin GPG. Verificarea include SHA-256, decriptarea și integritatea arhivei. Restaurarea de test folosește un container MySQL izolat și verifică tabelele necesare. Pe t3.small măsoară memoria și spațiul înaintea lansării unei a doua instanțe MySQL.
+Backupul și restaurarea folosesc același lock cu deploy și rollback. Backupul logic este comprimat și criptat AES256 prin GPG. Verificarea include SHA-256, decriptarea și integritatea arhivei. Restaurarea de test folosește un container MySQL izolat și verifică tabelele necesare. Pe t3.small măsoară memoria și spațiul înaintea lansării unei a doua instanțe MySQL. Pentru proba premergătoare beta folosește un mediu izolat local, fără acces la baza live.
 
 Exportul de pe EC2 rămâne de verificat: transferă exclusiv copia criptată și suma SHA-256, printr-un canal administrativ SSM autorizat, într-un director local protejat în afara repository-ului. Verifică suma și decriptarea local. Păstrează separat cheia.
 
@@ -63,7 +63,7 @@ Dacă migrarea este compatibilă înapoi, revenirea explicită la manifestul pre
 sudo /opt/ubook/productie/revenire.sh confirma-schema-compatibila anterioara
 ```
 
-Dacă o lansare nouă a eșuat și manifestul activ rămas este ultima versiune bună, folosește `confirma-schema-compatibila activa`. Pentru scheme incompatibile, evaluează recuperarea datelor și pierderile de scrieri înainte de aprobarea unei restaurări reale. Restaurarea de test nu modifică baza de producție. Q-014 aprobată: API-ul curăță datele de autentificare expirate la pornire și o dată pe oră în producție. Contoarele sunt păstrate cel puțin pe durata ferestrei maxime de o oră. Istoricul administrativ rămâne separat. După restaurarea de test și exportul local verificat, rulează `sudo /opt/ubook/productie/backup.sh roteste /srv/ubook-data/backups/<COPIE.sql.gz.gpg> confirma-restore-si-export` pentru a elimina perechile mai vechi de șapte zile, păstrând copia verificată. Repetă operația după fiecare backup verificat și exportat.
+Dacă o lansare nouă a eșuat și manifestul activ rămas este ultima versiune bună, folosește `confirma-schema-compatibila activa`. Pentru scheme incompatibile, evaluează recuperarea datelor și pierderile de scrieri înainte de aprobarea unei restaurări reale. Restaurarea de test nu modifică baza de producție. Q-014 aprobată: API-ul curăță datele de autentificare expirate la pornire și o dată pe oră în producție. Contoarele sunt păstrate cel puțin pe durata ferestrei maxime de o oră. Istoricul administrativ rămâne separat. După restaurarea de test și exportul local verificat, rulează `sudo /opt/ubook/productie/backup.sh roteste /srv/ubook-data/backups/<COPIE.tar.gpg> confirma-restore-si-export` pentru a elimina perechile mai vechi de șapte zile, păstrând copia verificată. Repetă operația după fiecare backup verificat și exportat.
 
 ## Cost și verificări de acceptare
 
@@ -129,4 +129,14 @@ Candidatul montează `/srv/ubook-data/imagini` în API, la `/app/imagini`. Înai
 
 Sunt acceptate până la cinci imagini per anunț, de cel mult 5 MiB fiecare și 24 megapixeli. API-ul decodează JPEG, PNG și WebP static, aplică orientarea, redimensionează la cel mult 1600 pixeli pe latura lungă și reencodează WebP fără metadatele originale. Plafonul configurat este 1 GiB, cu minimum 1 GiB liber rezervat pe volum.
 
-Pentru o copie coerentă, oprește temporar scrierile în API și salvează în aceeași fereastră dump-ul MySQL criptat și o arhivă criptată a directorului de imagini. Notează aceeași dată și versiune pentru cele două copii. Restaurează-le împreună într-un mediu izolat și verifică referințele, drepturile directorului și deschiderea imaginilor înainte de reluarea scrierilor. Revenirea la o imagine de container nu restaurează automat datele sau fișierele. Scriptul curent salvează MySQL. Proba arhivei pereche, montarea și restaurarea imaginilor fac parte din validarea premergătoare publicării.
+`creeaza-pereche` oprește temporar API-ul activ, salvează dump-ul MySQL și exact fișierele menționate în MySQL, apoi repornește API-ul și în caz de eroare. Evită scrierile manuale și operațiunile administrative pe durata ferestrei de backup. Copia folosește un singur fișier criptat GPG cu un index al imaginilor și un fișier SHA-256 separat. Dacă un fișier lipsește sau are altă dimensiune, copierea eșuează înainte de migrare. Spațiul de lucru temporar are mod 0700 pe volumul EBS și este șters la terminare. Rezervă în avans spațiu pentru dump-ul comprimat și arhiva criptată.
+
+`restaureaza-test` validează copia, extrage imaginile într-un director nou și încarcă MySQL într-un container fără rețea sau porturi. Compară indexul imaginilor restaurate cu referințele recitite din MySQL și curăță resursele temporare. Copiile istorice `.sql.gz.gpg` rămân lizibile și restaurabile prin aceleași comenzi. Revenirea la imaginile precedente ale containerelor cere confirmarea compatibilității schemei. Restaurarea unei copii în serviciul activ necesită o operațiune de recuperare separată și aprobată.
+
+Procedura automată din SSM execută scripturile deja instalate pe EC2. Înainte de integrarea versiunii beta, operatorul instalează scripturile verificate, inclusiv `copie-pereche.py`, Compose și Caddyfile, verifică Python 3 și directorul de imagini pe EBS și trece înscrierile în regim pilot. Lista pilotului se configurează direct pe instanță doar cu adrese autorizate. Menține Brevo activ pentru mesajele de confirmare și păstrează cheile și configurația locală în afara Git. Fără aceste verificări, integrarea în main poate declanșa un deploy în configurația anterioară.
+
+### Dovada probei beta
+
+Proba locală a folosit `backup.sh` cu directoarele, cheia temporară și verificarea montării adaptate laboratorului. Sursa și destinația au rulat MySQL 8.4 în containere separate fără rețea. Comenzile `creeaza-pereche`, `verifica` și `restaureaza-test` au trecut. Fișierul WebP referit a rămas identic octet cu octet, iar fișierul orfan a fost exclus. Verificarea a comparat referințele extrase din copia pereche cu tabela recitită după restaurare. Serviciul sursă a fost repornit. Proba și curățarea au folosit exclusiv resurse locale temporare.
+
+Pentru aprobarea lansării verifică pe instanță montarea, spațiul Docker și EBS și memoria disponibilă. AWS CLI confirmă starea de inventar (EC2 pornită, SSM online și două volume gp3 criptate), iar capacitatea liberă și configurația efectivă a pilotului se verifică dintr-o sesiune administrativă autorizată, fără afișarea valorilor protejate.
