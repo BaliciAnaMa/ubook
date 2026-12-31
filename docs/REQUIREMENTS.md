@@ -18,7 +18,7 @@
 | Imagini redimensionate, eliminarea EXIF și protejarea datelor personale | [Procesare](../apps/api/src/image-processing.ts), [teste](../apps/api/test/listing-images.test.ts), [stocare](DEPLOY.md#imagini-ale-anunțurilor-pe-ebs) | Implementare în candidat cu fișiere WebP și metadate tehnice în MySQL. Validarea stocării în producție este în așteptare. |
 | Input uman real: cercetare cu studenții | [INTERVIEW.md](../INTERVIEW.md) | Chestionar real, 9 răspunsuri voluntare, 8 analizate pentru Inginerie. Cerința celor trei interviuri individuale necesită confirmare sau completare (Q-018). |
 | Catalog după disciplină, an și specializare, anunțuri, notificări, rezervări, chat, evaluări și schimb circular | [Trasabilitatea cercetării](../INTERVIEW.md#concluzii-și-trasabilitate) | Cerințe susținute de cercetare; implementarea și testele P64 sunt planificate. Durata și exclusivitatea rezervării sunt aprobate în D-020. |
-| Programă și bibliografii oficiale | [Inventar ULBS](../CURRICULUM.md), D-023 | Documentare parțială. Matricea indică sursele și lipsurile pe cohorte. Seed-ul rămâne planificat. |
+| Programă și bibliografii oficiale | [Inventar ULBS](../CURRICULUM.md), D-023 | Documentare parțială. Importul administrativ este disponibil. Catalogul de producție nu are poziții academice până la validarea planurilor și fișelor aplicabile în 2026–2027. |
 | Extensibilitate și administrarea datelor academice | [Direcția catalogului](ACADEMICS.md), D-023 | Aprobat ca direcție. Modelul, importul, filtrele, pagina disciplinei și activarea sau dezactivarea auditată există în candidat. Importul administrativ și extinderea completă rămân de realizat. |
 | Feedback după demonstrație și anunțuri reale | Dovezi viitoare | De colectat. |
 | Predare, demonstrație și evidențe metodologice | `SUBMISSION.md`, `RESPONSE.md`, `AI_LOG.md` și video | Pentru evaluare. Utilizatoarea redactează personal jurnalul AI și răspunsul. |
@@ -29,7 +29,7 @@
 | Cerință | Dovadă | Stadiu |
 |---|---|---|
 | Înscriere instituțională, plafonul de e-mail și revenirea la pilot | D-024, testele de integrare MySQL pentru înscriere | Activarea depinde de verificările de securitate și de rezerva confirmată a contului Brevo. |
-| Separarea conturilor și ruta Administrator | D-025, mecanismul CLI auditat și verificarea rolului în API | Contul pilot își păstrează rolul până la confirmarea accesului dedicat. |
+| Separarea conturilor și ruta Administrator | D-025, mecanismul CLI auditat și verificarea rolului în API | În beta, contul instituțional are rolul Student, iar contul administrativ dedicat este activ și validat în browser de utilizatoare. Schimbarea de rol a revocat sesiunile instituționale vechi. |
 | Tema luminoasă implicită și layout-urile | D-026, testul pentru tema la prima afișare și testele Chromium | Validare locală. Publicarea interfeței așteaptă aprobarea vizuală. |
 
 ## Evaluarea stadiului de predare

@@ -23,6 +23,8 @@ Intervalele indică promoțiile urmărite pentru parcursul standard de patru ani
 | [Indexul planurilor de învățământ](https://inginerie.ulbsibiu.ro/plan-de-invatamant/) | Identifică ediția 2026–2027 și arhivele. |
 | [Programe de licență și fișe de disciplină](https://inginerie.ulbsibiu.ro/programe-de-studii-universitare-de-licenta/) | Denumirile programelor și legături către documentele departamentale. |
 | [Fișele Departamentului Inginerie Industrială și Management](https://inginerie.ulbsibiu.ro/dep.iim/?page_id=719) | Punct de intrare pentru fișele programelor departamentului, inclusiv pentru verificarea formei de studiu IEDM. |
+| [Departamentul Calculatoare și Inginerie Electrică](https://inginerie.ulbsibiu.ro/dep.cie/) | Punct de intrare pentru documentele aferente CALC, TI, ISM și EA. |
+| [Prezentarea IEDM](https://inginerie.ulbsibiu.ro/dep.iim/?page_id=29) | Confirmă programul și durata studiilor. Pentru forma de studiu, discipline și bibliografie se folosește documentul aferent promoției. |
 | [Planurile 2025–2026](https://inginerie.ulbsibiu.ro/planuri-de-invatamant-2025-2026/) | Arhivă pentru comparație și verificarea versiunilor. |
 
 ## Discipline verificate în documente de arhivă
@@ -35,7 +37,7 @@ Consultare: 24 decembrie 2026. Cele șapte rânduri de disciplină de mai jos su
 | ISM | II | 1 | Proiectarea algoritmilor | ISM.301.DO | 4 | [Plan 2025–2026, p. 2](https://inginerie.ulbsibiu.ro/wp-content/uploads/2025/10/Ingineria%20sistemelor%20multimedia.pdf#page=2) |
 | ISM | III | 1 | Arhitectura calculatoarelor I | ISM.501.DO | 5 | [Plan 2025–2026, p. 3](https://inginerie.ulbsibiu.ro/wp-content/uploads/2025/10/Ingineria%20sistemelor%20multimedia.pdf#page=3) |
 | ISM | IV | 1 | Codificarea informației multimedia | FING.CIE.ISM.L.SO.7.2020.E-4.1 | 4 | [Plan 2025–2026, p. 4](https://inginerie.ulbsibiu.ro/wp-content/uploads/2025/10/Ingineria%20sistemelor%20multimedia.pdf#page=4) |
-| CALC | II | — | Programare orientată pe obiecte II | — | — | [Plan 2025–2026, p. 2](https://inginerie.ulbsibiu.ro/wp-content/uploads/2025/10/Calculatoare.pdf#page=2) |
+| CALC | II | 1 | Programare orientată pe obiecte II | C.307.DO | 2 | [Plan 2025–2026, p. 2](https://inginerie.ulbsibiu.ro/wp-content/uploads/2025/10/Calculatoare.pdf#page=2) |
 | TI | III | 2 | Programare funcțională | — | — | [Plan 2025–2026, p. 3](https://inginerie.ulbsibiu.ro/wp-content/uploads/2025/10/Tehnologia%20informatiei.pdf#page=3) |
 | EA | I | 1 | Analiză matematică | EA.101.FO | 5 | [Plan 2025–2026, p. 1](https://inginerie.ulbsibiu.ro/wp-content/uploads/2025/10/Electronica%20aplicata.pdf#page=1) |
 
@@ -45,7 +47,9 @@ Arhiva [ISM 2023–2027, p. 1](https://inginerie.ulbsibiu.ro/wp-content/uploads/
 
 Au fost identificate **zero bibliografii confirmate** pentru combinațiile de program, cohortă și disciplină din 2026–2027. [Tematica de licență IEDM 2025–2026](https://inginerie.ulbsibiu.ro/dep.iim/wp-content/uploads/post/Tematica-licenta-IEDM_2025-2026.pdf#page=1) include referințe pentru examen. Fișele disciplinelor sunt necesare pentru asocierea fiecărei recomandări la contextul academic corect.
 
-Indexul ULBS indică ediția 2026–2027. Accesul direct la paginile facultății a expirat în această sesiune, iar fragmentele indexate au permis verificarea ofertei și a unor arhive, fără validarea inventarului 2026–2027. Urmează descărcarea paginilor de plan pe an și program, confirmarea promoției și formei de studiu, apoi verificarea fișelor prin program, cod, semestru și valabilitate. Dacă documentele rămân inaccesibile, sursa de clarificare este facultatea sau departamentul emitent.
+La 31 decembrie 2026, indexul ULBS afișa ediția 2026–2027. Accesul direct la paginile facultății a expirat. Documentele consultabile prin indexare pentru programele vizate au confirmat date din arhive. De exemplu, pagina pentru anul III TI și paginile pentru anii I și IV EA indică explicit anul 2025–2026. Pentru IEDM, pagina departamentului și indexul fișelor au fost identificate, însă fișele aplicabile cohortelor țintă nu au putut fi verificate. Producția are **zero poziții academice importate**.
+
+Pentru următorul lot sunt necesare paginile planurilor IF aplicabile în 2026–2027, cu programul, promoția și anul de studiu vizibile. Fișele se corelează după program, cod, semestru și valabilitate. Dacă documentele rămân inaccesibile, punctele de contact sunt [secretariatele Facultății de Inginerie](https://inginerie.ulbsibiu.ro/secretariat/), Departamentul CIE pentru CALC, TI, ISM și EA și Departamentul IIM pentru IEDM.
 
 ## Structura inventarului
 
