@@ -121,8 +121,12 @@ export function academicFilters(query: Record<string, unknown>) {
     return number(Number(raw), min, max, key);
   };
   const string = (key: string, limit: number) => query[key] === undefined || query[key] === "" ? undefined : text(query[key], limit, key);
+  const programId = string("programId", 36);
+  if (programId && !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(programId)) {
+    throw new InvalidInput("Identificatorul programului nu este valid.");
+  }
   return {
-    q: string("q", 120), program: string("program", 24)?.toUpperCase(),
+    q: string("q", 120), program: string("program", 24)?.toUpperCase(), programId,
     faculty: string("faculty", 160),
     year: int("year", 1, 12), semester: int("semester", 1, 2),
     page: int("page", 1, 10_000, 1) ?? 1,

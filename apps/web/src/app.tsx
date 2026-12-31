@@ -3,7 +3,7 @@ import { ConversationPage, Inbox } from './messages';
 import { ReservationsPage } from './reservations';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowRight, Bell, CheckCircle, CircleAlert, Eye, EyeOff, Gift, LockKeyhole, LogOut, Mail, Moon, Repeat2, ShoppingBag, Sun, Tag, UserRound } from 'lucide-react';
+import { ArrowRight, Bell, CheckCircle, ChevronDown, CircleAlert, Eye, EyeOff, Gift, LockKeyhole, LogOut, Mail, Moon, Repeat2, ShoppingBag, Sun, Tag, UserRound } from 'lucide-react';
 import { api, ApiError, type Session } from './api';
 import { AdminPanel } from './admin';
 import { DisciplineList, DisciplinePageView } from './academic';
@@ -54,6 +54,8 @@ function useTheme() {
 
 function Header({ session, onLogout }: { session?: Session; onLogout: () => Promise<void> }) {
   const { theme, toggle } = useTheme();
+  const profileMenu = useRef<HTMLDetailsElement>(null);
+  const profileToggle = useRef<HTMLElement>(null);
   const next = theme === 'dark' ? 'Activează tema luminoasă' : 'Activează tema întunecată';
   const [loggingOut, setLoggingOut] = useState(false);
   const [error, setError] = useState('');
@@ -69,7 +71,7 @@ function Header({ session, onLogout }: { session?: Session; onLogout: () => Prom
     }
   }
 
-  return <header>
+  return <header className={session?.role === 'STUDENT' ? 'site-header-student' : undefined}>
     <div className="wrapper bar">
       <Brand />
       <div className="header-actions">
@@ -80,10 +82,21 @@ function Header({ session, onLogout }: { session?: Session; onLogout: () => Prom
           {theme === 'dark' ? <Sun aria-hidden="true" size={20} /> : <Moon aria-hidden="true" size={20} />}
         </button>
         {session?.role === 'STUDENT' && <NavLink className="icon-button" aria-label="Notificări" data-tooltip="Notificări" to="/notificari"><Bell aria-hidden="true" size={20} /></NavLink>}
-        {session && <details className="profile-menu">
-          <summary className="icon-button" aria-label="Contul meu" data-tooltip="Contul meu"><UserRound aria-hidden="true" size={20} /></summary>
+        {session && <details ref={profileMenu} className="profile-menu" onKeyDown={event => {
+          if (event.key !== 'Escape' || !event.currentTarget.open) return;
+          event.currentTarget.open = false;
+          profileToggle.current?.focus();
+        }} onBlur={event => {
+          if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+        }}>
+          <summary ref={profileToggle} className="icon-button profile-toggle" aria-label="Contul meu" data-tooltip="Contul meu">
+            <UserRound aria-hidden="true" size={20} />
+            {session.role === 'STUDENT' && <><span>Contul meu</span><ChevronDown aria-hidden="true" size={15} /></>}
+          </summary>
           <div className="profile-popover stack">
-            <Link to={session.role === 'ADMINISTRATOR' ? '/administrare/profil' : '/profil'}>Contul meu</Link>
+            <Link to={session.role === 'ADMINISTRATOR' ? '/administrare/profil' : '/profil'} onClick={() => {
+              if (profileMenu.current) profileMenu.current.open = false;
+            }}>Contul meu</Link>
             <button type="button" onClick={logout} disabled={loggingOut}><LogOut aria-hidden="true" size={18} />{loggingOut ? 'Se deconectează…' : 'Deconectare'}</button>
             {error && <p className="error" role="alert">{error}</p>}
           </div>

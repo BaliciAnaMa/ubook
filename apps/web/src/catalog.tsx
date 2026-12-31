@@ -1,3 +1,5 @@
+import { ArrowUpRight, PackageOpen, Search, SlidersHorizontal } from 'lucide-react';
+import { AcademicFields, DisciplinePicker } from './academic-filters';
 import { AdminListingsTable } from './admin-listings';
 import { ReportForm } from './reports';
 import { StartConversation } from './messages';
@@ -6,11 +8,10 @@ import { ReserveMaterial } from './reservations';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { catalogRequest } from './api';
-import { catalogPath, catalogReturn, listingPrice, priceFilter, type Category, type Condition, type DisciplinePage, type Listing, type ListingInput, type Offer, type PageResult } from './catalog-api';
+import { catalogPath, catalogReturn, emptyAcademicScope, listingPrice, priceFilter, type AcademicScope, type Category, type Condition, type Listing, type ListingInput, type Offer, type PageResult } from './catalog-api';
 import { CatalogState, categoryNames, conditionNames, errorMessage, formatPrice, ListingCard, offerNames, Pagination, statusNames, useCatalog } from './catalog-ui';
 
 type View = 'public' | 'mine' | 'admin';
-const years = Array.from({ length: 12 }, (_, index) => index + 1);
 
 function Options({ labels }: { labels: Record<string, string> }) {
   return <>{Object.entries(labels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</>;
@@ -57,14 +58,20 @@ function ListingActions({ item, view, refresh }: { item: Listing; view: View; re
 
 export function ListingList({ view = 'public' }: { view?: View }) {
   const [query, setQuery] = useSearchParams();
+  const filters = Object.fromEntries(['q', 'kind', 'condition', 'status', 'sort', 'faculty', 'year', 'semester', 'entryId', 'programId', 'programCode', 'category', 'min', 'max'].map(name => [name, query.get(name) ?? '']));
+  return <ListingResults key={JSON.stringify(filters)} view={view} filters={filters} page={query.get('page') ?? '1'} setQuery={setQuery} />;
+}
+
+function ListingResults({ view, filters, page, setQuery }: {
+  view: View; filters: Record<string, string>; page: string; setQuery: (params: Record<string, string>) => void;
+}) {
   const { pathname, search } = useLocation();
   const [filterError, setFilterError] = useState('');
-  const [disciplineSearch, setDisciplineSearch] = useState('');
+  const [scope, setScope] = useState<AcademicScope>({
+    faculty: filters.faculty, programId: filters.programId, year: filters.year, semester: filters.semester, entryId: filters.entryId,
+  });
   const [version, setVersion] = useState(0);
   const refresh = () => setVersion(v => v + 1);
-  const filters = Object.fromEntries(['q', 'kind', 'condition', 'status', 'sort', 'year', 'semester', 'entryId', 'programCode', 'category', 'min', 'max'].map(name => [name, query.get(name) ?? '']));
-  const page = query.get('page') ?? '1';
-  const programs = useCatalog<DisciplinePage>(catalogPath('disciplines', { q: disciplineSearch }));
   let invalidPrices = '';
   let prices = {};
   try { prices = { minPrice: priceFilter(filters.min), maxPrice: priceFilter(filters.max) }; }
@@ -96,47 +103,47 @@ export function ListingList({ view = 'public' }: { view?: View }) {
         setQuery(values);
       } catch (error) { setFilterError(errorMessage(error)); }
     }}>
-      <div className="catalog-filters">
-      <label className="field">Caută materiale<input name="q" type="search" maxLength={120} defaultValue={filters.q} /></label>
+      <div className="catalog-primary-filters">
+      <label className="field">Caută materiale<span className="catalog-search-input"><Search size={18} aria-hidden="true" /><input name="q" type="search" placeholder="Titlu, autor sau cuvânt-cheie" maxLength={120} defaultValue={filters.q} /></span></label>
       <label className="field">Tipul ofertei<select name="kind" defaultValue={filters.kind}><option value="">Toate tipurile</option><Options labels={offerNames} /></select></label>
       <label className="field">Categorie<select name="category" defaultValue={filters.category}><option value="">Toate categoriile</option><Options labels={categoryNames} /></select></label>
       </div>
-      <details open={['entryId', 'programCode', 'condition', 'status', 'year', 'semester', 'min', 'max', 'sort'].some(key => filters[key]) || undefined}>
-      <summary>Filtre avansate</summary>
+      <details open={['entryId', 'faculty', 'programId', 'programCode', 'condition', 'status', 'year', 'semester', 'min', 'max', 'sort'].some(key => filters[key]) || undefined}>
+      <summary><SlidersHorizontal size={17} aria-hidden="true" /> Filtre avansate</summary>
+      <div className="catalog-filters academic-filter-fields">
+        <AcademicFields scope={scope} onChange={setScope} />
+      </div>
+      <div className="catalog-filters academic-picker-fields">
+        <DisciplinePicker scope={scope} onChange={setScope} />
+      </div>
       <div className="catalog-filters">
-      <label className="field">Găsește o disciplină<input type="search" value={disciplineSearch} maxLength={120} onChange={event => setDisciplineSearch(event.target.value)} /></label>
-      <label className="field">Disciplină<select name="entryId" defaultValue={filters.entryId}>
-        <option value="">Toate disciplinele</option>
-        {filters.entryId && !programs?.data?.items.some(entry => entry.id === filters.entryId) && <option value={filters.entryId}>Disciplina selectată</option>}
-        {programs?.data?.items.map(entry => <option key={entry.id} value={entry.id}>{entry.name} · {entry.programCode} · anul {entry.year}</option>)}
-      </select></label>
-      <label className="field">Program<select name="programCode" defaultValue={filters.programCode}>
-        <option value="">Toate programele</option>
-        {filters.programCode && !programs?.data?.programs.some(program => program.code === filters.programCode) && <option value={filters.programCode}>{filters.programCode}</option>}
-        {programs?.data?.programs.map(program => <option key={program.code} value={program.code}>{program.name}</option>)}
-      </select></label>
       <label className="field">Stare material<select name="condition" defaultValue={filters.condition}><option value="">Toate stările</option><Options labels={conditionNames} /></select></label>
       {view !== 'public' && <label className="field">Stare anunț<select name="status" defaultValue={filters.status}><option value="">Toate stările</option><Options labels={statusNames} /></select></label>}
-      <label className="field">An de studiu<select name="year" defaultValue={filters.year}><option value="">Toți anii</option>
-        {years.map(year => <option value={year} key={year}>Anul {year}</option>)}
-      </select></label>
       <label className="field">Preț minim (lei)<input name="min" inputMode="decimal" defaultValue={filters.min} /></label>
       <label className="field">Preț maxim (lei)<input name="max" inputMode="decimal" defaultValue={filters.max} /></label>
-      <label className="field">Semestru<select name="semester" defaultValue={filters.semester}><option value="">Ambele semestre</option><option value="1">Semestrul 1</option><option value="2">Semestrul 2</option></select></label>
       <label className="field">Sortare<select name="sort" defaultValue={filters.sort || 'newest'}>
         <option value="newest">Cele mai recente</option><option value="price-asc">Preț crescător</option><option value="price-desc">Preț descrescător</option>
       </select></label>
       </div></details>
       <div className="actions"><button className="primary" type="submit">Caută</button>
-      {(query.size > 0 || disciplineSearch || filterError) && <button type="button" onClick={() => { setFilterError(''); setDisciplineSearch(''); setQuery({}); }}>Resetează filtrele</button>}</div>
+      {(Object.values(filters).some(Boolean) || Object.values(scope).some(Boolean) || filterError) &&
+        <button type="reset" onClick={() => { setFilterError(''); setScope(emptyAcademicScope); setQuery({}); }}>Resetează filtrele</button>}</div>
     </form>
     {(filterError || invalidPrices) && <p role="alert" className="notice error">{filterError || invalidPrices}</p>}
     {invalidPrices ? null : result?.data ? <>
-      <p role="status">Rezultate: {result.data.total}</p>
+      <p className="catalog-result-count" role="status">{result.data.total === 1 ? '1 anunț' : result.data.total + ' anunțuri'}</p>
       {result.data.items.length ? view === 'admin' ? <AdminListingsTable items={result.data.items} renderActions={item => <ListingActions item={item} view={view} refresh={refresh} />} /> : <div className="listing-grid">
         {result.data.items.map(item => view === 'public' ? <ListingCard key={item.id} item={item} /> :
           <div className="stack" key={item.id}><ListingCard item={item} /><ListingActions item={item} view={view} refresh={refresh} /></div>)}
-      </div> : <p className="card muted">Nu există anunțuri pentru selecția curentă.</p>}
+      </div> : <section className="card catalog-empty stack">
+        <PackageOpen aria-hidden="true" />
+        <h2>{Object.values(filters).some(Boolean) ? 'Niciun anunț nu corespunde filtrelor' : 'Nu sunt anunțuri aici momentan'}</h2>
+        {Object.values(filters).some(Boolean) ? <>
+          <p className="muted">Încearcă un termen mai general sau revino la lista completă.</p>
+          <button type="button" onClick={() => setQuery({})}>Vezi toate anunțurile</button>
+        </> : view === 'mine' ? <Link className="button" to="/materiale/publica">Publică un anunț <ArrowUpRight size={16} aria-hidden="true" /></Link>
+          : view === 'public' ? <Link className="button" to="/discipline">Vezi disciplinele <ArrowUpRight size={16} aria-hidden="true" /></Link> : null}
+      </section>}
       <Pagination result={result.data} change={next => setQuery({ ...filters, page: String(next) })} />
     </> : <CatalogState result={result} />}
   </div>;
@@ -195,25 +202,7 @@ export function RecentListings() {
 
 function ListingFormFields({ item }: { item?: Listing }) {
   const [kind, setKind] = useState<Offer>(item?.kind ?? 'SALE');
-  const [entryId, setEntryId] = useState(item?.entryId ?? '');
-  const [academicSearch, setAcademicSearch] = useState('');
-  const [draftSearch, setDraftSearch] = useState('');
-  const [faculty, setFaculty] = useState('');
-  const [program, setProgram] = useState('');
-  const [year, setYear] = useState('');
-  const [semester, setSemester] = useState('');
-  const options = useCatalog<DisciplinePage>('disciplines');
-  const programs = useCatalog<DisciplinePage>(catalogPath('disciplines', { faculty }));
-  function changeContext(change: (value: string) => void, value: string) {
-    change(value);
-    setEntryId('');
-    setDisciplinePage(1);
-  }
-  const updateSearch = () => { setAcademicSearch(draftSearch.trim()); setDisciplinePage(1); };
-  const [disciplinePage, setDisciplinePage] = useState(1);
-  const result = useCatalog<DisciplinePage>(catalogPath('disciplines', { q: academicSearch, faculty, program, year, semester, page: disciplinePage }));
-  const entries = result?.data?.items ?? [];
-  const [selectedLabel, setSelectedLabel] = useState(item?.discipline.name ?? '');
+  const [scope, setScope] = useState<AcademicScope>({ ...emptyAcademicScope, entryId: item?.entryId ?? '' });
   return <>
     <label className="field">Titlul materialului (obligatoriu)<input name="title" required maxLength={160} defaultValue={item?.title} /></label>
     <div className="field-row">
@@ -222,42 +211,8 @@ function ListingFormFields({ item }: { item?: Listing }) {
     </div>
     <fieldset className="stack">
       <legend>Alegerea disciplinei</legend>
-      <div className="field-row">
-        <label className="field">Facultate<select value={faculty} onChange={event => {
-          changeContext(setFaculty, event.target.value);
-          setProgram('');
-        }}><option value="">Toate facultățile</option>
-          {options?.data?.faculties.map(name => <option key={name}>{name}</option>)}
-        </select></label>
-        <label className="field">Program de studii<select value={program} onChange={event => changeContext(setProgram, event.target.value)}>
-          <option value="">Toate programele</option>
-          {programs?.data?.programs.map(item => <option key={item.code} value={item.code}>{item.name}</option>)}
-        </select></label>
-        <label className="field">An de studiu<select value={year} onChange={event => changeContext(setYear, event.target.value)}>
-          <option value="">Toți anii</option>{years.map(item => <option key={item} value={item}>Anul {item}</option>)}
-        </select></label>
-        <label className="field">Semestru<select value={semester} onChange={event => changeContext(setSemester, event.target.value)}>
-          <option value="">Ambele semestre</option><option value="1">Semestrul 1</option><option value="2">Semestrul 2</option>
-        </select></label>
-      </div>
-      <div className="field-row">
-        <label className="field">Filtrează disciplinele<input type="search" maxLength={120} value={draftSearch}
-          onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); updateSearch(); } }}
-          onChange={event => setDraftSearch(event.target.value)} /></label>
-        <div className="catalog-search-action"><button type="button" onClick={updateSearch}>Caută disciplina</button></div>
-      </div>
-      <label className="field">Disciplină (obligatoriu)<select name="entryId" value={entryId} required onChange={e => {
-        setEntryId(e.target.value);
-        setSelectedLabel(e.target.selectedOptions[0]?.textContent ?? '');
-      }}>
-        <option value="">Alege disciplina</option>
-        {entryId && !entries.some(entry => entry.id === entryId) && <option value={entryId}>{selectedLabel}</option>}
-        {entries.map(entry => <option key={entry.id} value={entry.id}>{entry.name} · {entry.program} · anul {entry.year} · sem. {entry.semester} · {entry.academicYear}</option>)}
-      </select></label>
-      {result?.data ? <>
-        {!entries.length && <p className="muted">Nu există discipline verificate pentru căutarea curentă.</p>}
-        <Pagination result={result.data} change={setDisciplinePage} />
-      </> : <CatalogState result={result} />}
+      <div className="field-row"><AcademicFields scope={scope} onChange={setScope} /></div>
+      <DisciplinePicker scope={scope} onChange={setScope} required initialLabel={item?.discipline.name} />
     </fieldset>
     <div className="field-row">
       <label className="field">Categorie (obligatoriu)<select name="category" defaultValue={item?.category ?? "BOOK"}><Options labels={categoryNames} /></select></label>

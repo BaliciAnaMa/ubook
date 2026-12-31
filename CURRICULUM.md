@@ -24,10 +24,26 @@ Intervalele indică promoțiile urmărite pentru parcursul standard de patru ani
 | [Programe de licență și fișe de disciplină](https://inginerie.ulbsibiu.ro/programe-de-studii-universitare-de-licenta/) | Denumirile programelor și legături către documentele departamentale. |
 | [Fișele Departamentului Inginerie Industrială și Management](https://inginerie.ulbsibiu.ro/dep.iim/?page_id=719) | Punct de intrare pentru fișele programelor departamentului, inclusiv pentru verificarea formei de studiu IEDM. |
 | [Departamentul Calculatoare și Inginerie Electrică](https://inginerie.ulbsibiu.ro/dep.cie/) | Punct de intrare pentru documentele aferente CALC, TI, ISM și EA. |
+| [Catalogul de admitere ISM](https://catalog.ulbsibiu.ro/program-de-studii/ingineria-sistemelor-multimedia/) | Confirmă forma IF și prezintă disciplinele din oferta programului. Pentru import sunt necesare codurile, semestrele și valabilitatea din planurile cohortelor vizate. |
 | [Prezentarea IEDM](https://inginerie.ulbsibiu.ro/dep.iim/?page_id=29) | Confirmă programul și durata studiilor. Pentru forma de studiu, discipline și bibliografie se folosește documentul aferent promoției. |
 | [Planurile 2025–2026](https://inginerie.ulbsibiu.ro/planuri-de-invatamant-2025-2026/) | Arhivă pentru comparație și verificarea versiunilor. |
 
 ## Discipline verificate în documente de arhivă
+
+### Anexa furnizată, verificată la 31 decembrie 2026
+
+Fișierul furnizat are aceleași imagini scanate pe toate cele 20 de pagini ca [Anexa 1 publicată de ULBS](https://www.ulbsibiu.ro/wp-content/uploads/documents/ca/2022/Anexa-1-Planuri-de-invatamant-Facultatea-de-Inginerie.pdf). Secțiunile pentru anii I–IV încep cu anul universitar 2022–2023 și se termină cu 2025–2026. Ultima pagină a fiecărei secțiuni este pentru Erasmus.
+
+| Pagini | Program | Acoperire pentru importul 2026–2027 |
+|---|---|---|
+| [1–5](https://www.ulbsibiu.ro/wp-content/uploads/documents/ca/2022/Anexa-1-Planuri-de-invatamant-Facultatea-de-Inginerie.pdf#page=1) | Inginerie economică în domeniul mecanic, IF/ID | Acoperă cohorta intrată în 2022. |
+| [6–10](https://www.ulbsibiu.ro/wp-content/uploads/documents/ca/2022/Anexa-1-Planuri-de-invatamant-Facultatea-de-Inginerie.pdf#page=6) | Ingineria și protecția mediului în industrie | În afara acoperirii inițiale D-023. |
+| [11–15](https://www.ulbsibiu.ro/wp-content/uploads/documents/ca/2022/Anexa-1-Planuri-de-invatamant-Facultatea-de-Inginerie.pdf#page=11) | Tehnologia construcțiilor de mașini | În afara acoperirii inițiale D-023. |
+| [16–20](https://www.ulbsibiu.ro/wp-content/uploads/documents/ca/2022/Anexa-1-Planuri-de-invatamant-Facultatea-de-Inginerie.pdf#page=16) | Transportul, depozitarea și distribuția hidrocarburilor, IF/FR | În afara acoperirii inițiale D-023. |
+
+Anexa nu conține ISM și nu completează niciuna dintre cele 20 de combinații program–cohortă vizate pentru 2026–2027. Rămâne sursă de arhivă.
+
+### Alte repere de arhivă
 
 Consultare: 24 decembrie 2026. Cele șapte rânduri de disciplină de mai jos sunt repere de arhivă, fără confirmare de aplicabilitate pentru 2026–2027. Nu se includ automat în seed.
 

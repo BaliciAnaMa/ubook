@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { BookOpen } from 'lucide-react';
+import { ArrowLeftRight, BookOpen, Gift, Tag } from 'lucide-react';
 import { ApiError, catalogRequest } from './api';
 import type { Listing, PageResult } from './catalog-api';
 import './catalog.css';
@@ -9,6 +9,7 @@ export const offerNames = { SALE: 'Vânzare', EXCHANGE: 'Schimb', FREE: 'Gratuit
 export const categoryNames = { BOOK: 'Carte', COURSE: 'Suport de curs', LAB: 'Material de laborator', OTHER: 'Alt material' } as const;
 export const conditionNames = { NEW: 'Nou', GOOD: 'Stare bună', USED: 'Folosit' } as const;
 export const statusNames = { ACTIVE: 'Disponibil', WITHDRAWN: 'Retras', HIDDEN: 'Ascuns', DELIVERED: 'Predat' } as const;
+const offerIcons = { SALE: Tag, EXCHANGE: ArrowLeftRight, FREE: Gift };
 const currency = new Intl.NumberFormat('ro-RO', { style: 'currency', currency: 'RON' });
 
 export function formatPrice(cents: number) {
@@ -53,6 +54,7 @@ export function Pagination({ result, change }: { result: PageResult<unknown>; ch
 
 export function ListingCard({ item }: { item: Listing }) {
   const { pathname, search } = useLocation();
+  const OfferIcon = offerIcons[item.kind];
   const state = { returnTo: pathname + search };
   function rememberPosition() {
     try { sessionStorage.setItem('ubook-catalog-position', JSON.stringify({ path: state.returnTo, top: window.scrollY })); }
@@ -60,14 +62,16 @@ export function ListingCard({ item }: { item: Listing }) {
   }
   return <article className="card listing-card stack">
     <Link to={'/materiale/' + item.id} state={state} onClick={rememberPosition} className="listing-cover" aria-label={'Detalii pentru ' + item.title}>
-      {item.images?.[0] ? <img src={item.images[0].url} alt="" loading="lazy" /> : <span className="material-placeholder" aria-hidden="true"><BookOpen /><small>{categoryNames[item.category] ?? "Material"}</small></span>}
+      {item.images?.[0] ? <img src={item.images[0].url} alt="" loading="lazy" decoding="async" /> : <span className="material-placeholder" aria-hidden="true"><BookOpen /><small>{categoryNames[item.category] ?? "Material"}</small></span>}
     </Link>
     <div className="stack listing-description">
-      <div className="actions"><span className={'offer-tag ' + item.kind.toLowerCase()}>{offerNames[item.kind]}</span><span className="muted">{item.reserved ? "Rezervat" : statusNames[item.status]}</span></div>
       <h3><Link to={'/materiale/' + item.id} state={state} onClick={rememberPosition}>{item.title}</Link></h3>
-      {item.author && <p>{item.author}{item.edition ? ' · ' + item.edition : ''}</p>}
-      <p className="muted">{item.discipline.name} · {conditionNames[item.condition]}</p>
-      {item.priceCents !== null && <strong className="listing-price">{formatPrice(item.priceCents)}</strong>}
+      <p className="muted">{item.discipline.name}{item.author && ' · ' + item.author}{item.edition && ' · ' + item.edition}</p>
+      <p className="muted listing-condition">{conditionNames[item.condition]} · {item.reserved ? "Rezervat" : statusNames[item.status]}</p>
+      <div className="listing-card-footer">
+        <span className={'offer-tag ' + item.kind.toLowerCase()}><OfferIcon size={15} aria-hidden="true" />{offerNames[item.kind]}</span>
+        {item.priceCents !== null && <strong className="listing-price">{formatPrice(item.priceCents)}</strong>}
+      </div>
     </div>
   </article>;
 }

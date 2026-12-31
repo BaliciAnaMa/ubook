@@ -1,9 +1,11 @@
+import { LibraryBig } from 'lucide-react';
+import { AcademicFields } from './academic-filters';
 import { WishEditor } from './wishlist';
 import { academicEntry } from './academic-entry';
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { catalogRequest } from './api';
-import { catalogPath, catalogReturn, type Discipline, type DisciplineDetail, type DisciplinePage } from './catalog-api';
+import { catalogPath, type AcademicScope, catalogReturn, type Discipline, type DisciplineDetail, type DisciplinePage } from './catalog-api';
 import { CatalogState, errorMessage, formatPrice, ListingCard, Pagination, useCatalog } from './catalog-ui';
 
 function academicLabel(item: Discipline) {
@@ -169,34 +171,14 @@ export function DisciplineList({ admin = false }: { admin?: boolean }) {
   const [version, setVersion] = useState(0);
   const q = query.get('q') ?? '';
   const program = query.get('program') ?? '';
-  const faculty = query.get('faculty') ?? '';
-  const year = query.get('year') ?? '';
-  const semester = query.get('semester') ?? '';
+  const filters = { faculty: query.get('faculty') ?? '', programId: query.get('programId') ?? '',
+    year: query.get('year') ?? '', semester: query.get('semester') ?? '', entryId: '' };
   const page = query.get('page') ?? '1';
-  const result = useCatalog<DisciplinePage>(catalogPath(admin ? 'admin/disciplines' : 'disciplines', { q, program, faculty, year, semester, page }), version);
+  const result = useCatalog<DisciplinePage>(catalogPath(admin ? 'admin/disciplines' : 'disciplines', { q, program, ...filters, page }), version);
   const update = () => setVersion(v => v + 1);
   return <div className="stack">
     {admin && <AcademicImport onImport={update} />}
-    <form key={[q, program, faculty, year, semester].join('|')} className="card catalog-filters" onSubmit={event => {
-      event.preventDefault();
-      const values = new FormData(event.currentTarget);
-      setQuery(Object.fromEntries([...values].map(([key, value]) => [key, String(value).trim()]).filter(([, value]) => value)));
-    }}>
-      <label className="field">Caută o disciplină<input name="q" type="search" defaultValue={q} maxLength={120} /></label>
-      <label className="field">Facultate<select name="faculty" defaultValue={faculty}>
-        <option value="">Toate facultățile</option>
-        {faculty && !result?.data?.faculties?.includes(faculty) && <option value={faculty}>{faculty}</option>}
-        {result?.data?.faculties?.map(name => <option key={name} value={name}>{name}</option>)}
-      </select></label>
-      <label className="field">Program<select name="program" defaultValue={program}>
-        <option value="">Toate programele</option>
-        {program && !result?.data?.programs.some(item => item.code === program) && <option value={program}>{program}</option>}
-        {result?.data?.programs.map(item => <option key={item.code} value={item.code}>{item.name}</option>)}
-      </select></label>
-      <label className="field">An de studiu<select name="year" defaultValue={year}><option value="">Toți anii</option>{Array.from({ length: 12 }, (_, index) => <option key={index + 1} value={index + 1}>Anul {index + 1}</option>)}</select></label>
-      <label className="field">Semestru<select name="semester" defaultValue={semester}><option value="">Ambele semestre</option><option value="1">Semestrul 1</option><option value="2">Semestrul 2</option></select></label>
-      <button className="primary" type="submit">Caută</button>
-    </form>
+    <DisciplineFilters key={JSON.stringify([q, filters])} q={q} filters={filters} admin={admin} version={version} onSubmit={setQuery} />
     {result?.data ? <>
       {result.data.items.length ? (
         admin ? <div className="card admin-table-scroll" role="region" aria-label="Tabelul disciplinelor" tabIndex={0}>
@@ -216,10 +198,32 @@ export function DisciplineList({ admin = false }: { admin?: boolean }) {
             <p className="muted">{item.code}</p>
           </article>)}
         </div>
-      ) : <p className="card muted">Nu există discipline verificate pentru filtrele selectate.</p>}
-      <Pagination result={result.data} change={next => setQuery({ q, program, faculty, year, semester, page: String(next) })} />
+      ) : <section className="card catalog-empty stack">
+        <LibraryBig aria-hidden="true" />
+        <h2>{q || Object.values(filters).some(Boolean) ? 'Nu sunt discipline pentru această selecție' : 'Catalogul disciplinelor este încă gol'}</h2>
+        <p className="muted">{q || Object.values(filters).some(Boolean) ? 'Încearcă alt nume sau resetează filtrele.' : 'Aici vor apărea disciplinele din planurile universitare verificate.'}</p>
+        {(q || Object.values(filters).some(Boolean)) && <button type="button" onClick={() => setQuery({})}>Vezi toate disciplinele</button>}
+      </section>}
+      <Pagination result={result.data} change={next => setQuery({ q, program, ...filters, page: String(next) })} />
     </> : <CatalogState result={result} />}
   </div>;
+}
+
+function DisciplineFilters({ q, filters, admin, version, onSubmit }: {
+  q: string; filters: AcademicScope; admin: boolean; version: number; onSubmit: (values: Record<string, string>) => void;
+}) {
+  const [scope, setScope] = useState(filters);
+  return <form className="card stack catalog-filter-panel" onSubmit={event => {
+    event.preventDefault();
+    const values = new FormData(event.currentTarget);
+    onSubmit(Object.fromEntries([...values].map(([key, value]) => [key, String(value).trim()]).filter(([, value]) => value)));
+  }}>
+    <label className="field">Caută o disciplină<input name="q" type="search" defaultValue={q} maxLength={120} placeholder="Numele sau codul disciplinei" /></label>
+    <div className="catalog-filters academic-filter-fields"><AcademicFields scope={scope} onChange={setScope} admin={admin} version={version} /></div>
+    <div className="actions"><button className="primary" type="submit">Caută</button>
+      {(q || Object.values(scope).some(Boolean)) && <button type="reset" onClick={() => { setScope({ faculty: '', programId: '', year: '', semester: '', entryId: '' }); onSubmit({}); }}>Resetează filtrele</button>}
+    </div>
+  </form>;
 }
 
 export function DisciplinePageView({ canSaveWish = false }: { canSaveWish?: boolean }) {

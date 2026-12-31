@@ -188,3 +188,59 @@ test('Suspendarea din panou cere confirmare și actualizează starea în lista f
     await browser.close();
   }
 });
+
+test('Catalogul Student restrânge anii și disciplinele după program la 320, 768 și 1280 px', async () => {
+  const browser = await chromium.launch();
+  const programs = [
+    { id: '8d0b3d01-64bb-4eeb-aa10-62a1347ecd7d', code: 'A', name: 'Program de test A', faculty: 'Facultatea de test A', studyForm: 'IF', duration: 4 },
+    { id: '3e0b3d01-64bb-4eeb-aa10-62a1347ecd7d', code: 'B', name: 'Program de test B', faculty: 'Facultatea de test B', studyForm: 'IF', duration: 2 },
+  ];
+  const entries = programs.map((program, index) => ({
+    id: `4${program.id.slice(1)}`, name: 'Disciplină de test ' + program.code, year: index ? 1 : 4,
+    semester: 1, academicYear: '2026-2027', programCode: program.code,
+  }));
+  try {
+    for (const width of [320, 768, 1280]) {
+      const page = await browser.newPage({ viewport: { width, height: 850 }, colorScheme: 'dark' });
+      page.setDefaultTimeout(7000);
+      await page.route('**/api/auth/session', route => route.fulfill({ json: { email: 'proba@exemplu.test', role: 'STUDENT' } }));
+      await page.route(/\/api\/listings(?:\?|$)/, route => route.fulfill({ json: { items: [], total: 0, page: 1 } }));
+      await page.route(/\/api\/disciplines(?:\?|$)/, route => {
+        const query = new URL(route.request().url()).searchParams;
+        const items = entries.filter((entry, index) =>
+          (!query.has('programId') || query.get('programId') === programs[index].id) &&
+          (!query.has('faculty') || query.get('faculty') === programs[index].faculty) &&
+          (!query.has('year') || query.get('year') === String(entry.year)));
+        return route.fulfill({ json: { items, total: items.length, page: 1, pages: 1, academicPrograms: programs, faculties: programs.map(program => program.faculty), availableSemesters: [1] } });
+      });
+      await page.goto(url + '/materiale');
+      await page.getByRole('heading', { name: 'Catalog de materiale', exact: true }).waitFor();
+      assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
+      await page.getByText('Filtre avansate', { exact: true }).click();
+      const faculty = page.getByRole('combobox', { name: /^Facultate/ });
+      const program = page.getByRole('combobox', { name: /^Program de studii/ });
+      const year = page.getByRole('combobox', { name: /^An de studiu/ });
+      const discipline = page.getByRole('combobox', { name: /^Disciplină/ });
+      await faculty.locator('option[value="Facultatea de test A"]').waitFor({ state: 'attached' });
+      await faculty.selectOption(programs[0].faculty);
+      await program.selectOption(programs[0].id);
+      await year.selectOption('4');
+      await page.getByRole('combobox', { name: /^Semestru/ }).selectOption('1');
+      await discipline.selectOption(entries[0].id);
+      await faculty.selectOption(programs[1].faculty);
+      await program.selectOption(programs[1].id);
+      assert.equal(await year.inputValue(), '');
+      assert.equal(await discipline.inputValue(), '');
+      assert.deepEqual(await year.locator('option').evaluateAll(options => options.map(option => option.value)), ['', '1', '2']);
+      await discipline.selectOption(entries[1].id);
+      await page.getByRole('button', { name: 'Caută', exact: true }).click();
+      await page.waitForURL(location => location.searchParams.get('entryId') === entries[1].id);
+      assert.equal(new URL(page.url()).searchParams.get('programId'), programs[1].id);
+      await page.getByRole('heading', { name: 'Niciun anunț nu corespunde filtrelor' }).waitFor();
+      await page.getByRole('button', { name: 'Activează tema întunecată' }).click();
+      assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), width + ' px');
+      await page.close();
+    }
+  } finally { await browser.close(); }
+});

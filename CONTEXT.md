@@ -147,3 +147,9 @@ Designul Student și Administrator a fost aprobat. Elementul „În pregătire�
 - Beta este disponibilă la [UBook](https://ubook-app.duckdns.org), din PR #10, merge `9cd7078`. [CI](https://github.com/BaliciAnaMa/ubook/actions/runs/52866315612) și [CD](https://github.com/BaliciAnaMa/ubook/actions/runs/52866590720) au trecut.
 - În producție au fost confirmate două conturi distincte, cu rolurile Student și Administrator. Sesiunile instituționale anterioare au fost revocate la schimbarea rolului, iar operațiunea a fost auditată. Înscrierea rămâne în pilot. Configurația Brevo a fost verificată fără o nouă expediere.
 - [Inventarul academic](CURRICULUM.md) consemnează verificarea surselor și zero poziții academice în producție. Următorul pas este obținerea planurilor IF și a fișelor aplicabile în 2026–2027 pentru ISM, CALC, TI, IEDM și EA. După validarea unui prim lot, folosește previzualizarea importului administrativ, verifică rezultatul și abia apoi aplică importul și testează publicarea cu o fotografie. Datele de arhivă și probele sintetice rămân locale.
+
+## Reluare — interfața Student și filtrele academice
+
+- Filtrele catalogului, listării disciplinelor și formularului de anunț folosesc aceeași selecție academică. La schimbarea unei opțiuni se golesc selecțiile dependente. Anii provin din durata programului, iar semestrele din pozițiile disponibile pentru contextul ales. Contractul C-003 păstrează filtrarea după cod și descrie și filtrarea după identificator.
+- Zona Student grupează navigarea, pune căutarea și materialele recente în prim-plan și prezintă stări explicite când listele sunt goale. Interfața păstrează sigla, paleta și tema luminoasă implicită.
+- Anexa ULBS din 2022 rămâne sursă de arhivă. Următorul pas pentru catalogul de producție este verificarea planurilor aplicabile în 2026–2027, cu prioritate pentru ISM.
