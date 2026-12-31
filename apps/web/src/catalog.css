@@ -68,3 +68,45 @@
 .student-dashboard-page .campus-art { max-height: 6rem; }
 .student-summary > .card { padding: var(--s3) var(--s4); gap: var(--s2); }
 .summary-number { font: 750 1.6rem var(--heading); color: var(--action); }
+
+.catalog-primary-filters {
+  display: grid;
+  grid-template-columns: minmax(14rem, 2fr) repeat(2, minmax(0, 1fr));
+  gap: var(--s3);
+  align-items: end;
+}
+.catalog-search-input { position: relative; display: block; }
+.catalog-search-input svg { position: absolute; inset-inline-start: var(--s3); top: 50%; translate: 0 -50%; color: var(--muted); pointer-events: none; }
+.catalog-search-input input { padding-inline-start: 2.5rem; }
+.catalog-filter-panel summary { width: fit-content; min-height: var(--control); display: flex; align-items: center; gap: var(--s2); }
+.catalog-filter-panel summary::after { content: ''; width: .42rem; height: .42rem; border: solid currentColor; border-width: 0 2px 2px 0; rotate: 45deg; margin-inline-start: var(--s1); }
+.catalog-filter-panel details[open] > summary::after { rotate: -135deg; }
+.catalog-filter-panel details[open] { border-block-start: 1px solid var(--separator); }
+.academic-search { display: flex; align-items: end; flex-wrap: wrap; gap: var(--s2); }
+.academic-search label { flex: 1 1 12rem; min-width: 0; }
+.catalog-filter-panel .academic-picker-fields { padding-block: 0 var(--s3); }
+.academic-picker-fields > :is(p, nav) { grid-column: 1 / -1; margin: 0; }
+.catalog-result-count { margin: 0; font-weight: 700; color: var(--muted); }
+.catalog-empty { justify-items: start; gap: var(--s2); padding: clamp(var(--s4), 4vw, var(--s6)); }
+.catalog-empty > svg { box-sizing: content-box; padding: var(--s2); background: var(--subtle); color: var(--action); border-radius: var(--radius); }
+.catalog-empty h2, .catalog-empty p { margin: 0; }
+.catalog-empty :is(button, .button) { margin-block-start: var(--s2); }
+.listing-card { display: grid; grid-template-rows: auto 1fr; gap: 0; min-width: 0; }
+.listing-card:focus-within { border-color: var(--action); }
+.listing-cover img { max-height: none; min-height: 0; }
+.listing-cover:focus-visible { outline-offset: -4px; }
+.listing-card .listing-description { grid-template-rows: auto auto 1fr auto; min-width: 0; padding: var(--s4); }
+.listing-description > :is(h3, p) { margin: 0; overflow-wrap: anywhere; }
+.listing-description h3 { font-size: clamp(1.05rem, 2vw, 1.25rem); }
+.listing-description h3 a:not(:hover):not(:focus-visible) { text-decoration: none; }
+.listing-condition { align-self: end; }
+.listing-card-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--s2); padding-block-start: var(--s2); border-block-start: 1px solid var(--separator); }
+.offer-tag { display: inline-flex; align-items: center; gap: var(--s1); }
+.catalog-form { width: min(100%, 56rem); max-width: none; }
+.catalog-form fieldset { padding: var(--s3); }
+.catalog-form input[type="file"] { min-width: 0; }
+.catalog-form input::file-selector-button { padding: var(--s1) var(--s2); margin-inline-end: var(--s2); border: 1px solid var(--input); border-radius: var(--radius); background: var(--subtle); color: var(--text); font: inherit; }
+@media (max-width: 36rem) {
+  .catalog-primary-filters { grid-template-columns: minmax(0, 1fr); }
+  .catalog-form fieldset { padding-inline: var(--s2); }
+}

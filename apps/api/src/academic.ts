@@ -123,15 +123,21 @@ export class AcademicService {
   }
 
   async list(query: Record<string, unknown>, admin = false) {
-    const { q, year, semester, program, faculty, page } = academicFilters(query);
+    const { q, year, semester, program, programId, faculty, page } = academicFilters(query);
     const base: Prisma.CurriculumEntryWhereInput = admin ? {} : { active: true };
+    const scope: Prisma.CurriculumEntryWhereInput = {
+      ...base, year,
+      ...(program || programId || faculty ? { plan: {
+        programId,
+        program: { code: program, ...(faculty ? { faculty: { name: faculty } } : {}) },
+      } } : {}),
+    };
     const where: Prisma.CurriculumEntryWhereInput = {
-      ...base, year, semester,
-      ...(program || faculty ? { plan: { program: { code: program, ...(faculty ? { faculty: { name: faculty } } : {}) } } } : {}),
+      ...scope, semester,
       ...(q ? { OR: [{ code: { contains: q } }, { discipline: { name: { contains: q } } }] } : {}),
     };
     const db = this.database.client;
-    const [items, total, programs, faculties] = await db.$transaction([
+    const [items, total, programs, faculties, semesters] = await db.$transaction([
       db.curriculumEntry.findMany({
         where, include: context, orderBy: [{ discipline: { name: "asc" } }, { id: "asc" }],
         skip: (page - 1) * pageSize, take: pageSize,
@@ -139,11 +145,19 @@ export class AcademicService {
       db.curriculumEntry.count({ where }),
       db.academicProgram.findMany({
         where: { plans: { some: { entries: { some: base } } } },
-        select: { code: true, name: true }, distinct: ["code"], orderBy: { name: "asc" },
+        select: { id: true, code: true, name: true, studyForm: true, duration: true, faculty: { select: { name: true } } },
+        orderBy: [{ name: "asc" }, { id: "asc" }],
       }),
       db.academicFaculty.findMany({ where: { programs: { some: { plans: { some: { entries: { some: base } } } } } }, select: { name: true }, orderBy: { name: "asc" } }),
+      db.curriculumEntry.groupBy({ by: ["semester"], where: scope, orderBy: { semester: "asc" } }),
     ]);
-    return { items: items.map(projection), total, page, pages: Math.ceil(total / pageSize), programs, faculties: faculties.map(row => row.name) };
+    const academicPrograms = programs.map(({ faculty, ...row }) => ({ ...row, faculty: faculty.name }));
+    const programNames = new Map(programs.map(({ code, name }) => [code, { code, name }]));
+    return {
+      items: items.map(projection), total, page, pages: Math.ceil(total / pageSize),
+      programs: [...programNames.values()], academicPrograms, faculties: faculties.map(row => row.name),
+      availableSemesters: semesters.map(row => row.semester),
+    };
   }
 
   async detail(id: string) {

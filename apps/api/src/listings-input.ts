@@ -92,6 +92,7 @@ export function listingQuery(query: Record<string, unknown>, includeStatus: bool
     entryId: entryId === undefined ? undefined : listingId(entryId),
     programId: programId === undefined ? undefined : listingId(programId),
     programCode: programCode === undefined ? undefined : text(programCode, 24),
+    faculty: query.faculty === undefined ? undefined : text(query.faculty, 160),
     year: integer(year, 20),
     semester: integer(semester, 4),
     kind: kind === undefined ? undefined : choice(kind, kinds),

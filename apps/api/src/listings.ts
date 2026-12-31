@@ -83,7 +83,12 @@ export class Listings {
       ownerId, kind: filters.kind, condition: filters.condition, category: filters.category,
       priceCents: filters.minPrice !== undefined || filters.maxPrice !== undefined ? { gte: filters.minPrice, lte: filters.maxPrice } : undefined,
       entryId: filters.entryId,
-      entry: { active: audience === "catalog" ? true : undefined, year: filters.year, semester: filters.semester, plan: { programId: filters.programId, program: { code: filters.programCode } } },
+      entry: {
+        active: audience === "catalog" ? true : undefined, year: filters.year, semester: filters.semester,
+        plan: { programId: filters.programId, program: {
+          code: filters.programCode, ...(filters.faculty ? { faculty: { name: filters.faculty } } : {}),
+        } },
+      },
     };
     if (filters.q) {
       const contains = filters.q;

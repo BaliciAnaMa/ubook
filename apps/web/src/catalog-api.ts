@@ -44,7 +44,22 @@ export type DisciplineDetail = Discipline & {
   averagePriceCents: number | null;
 };
 export type PageResult<T> = { items: T[]; total: number; page: number; pageSize?: number; pages?: number };
-export type DisciplinePage = PageResult<Discipline> & { programs: { code: string; name: string }[]; faculties: string[] };
+export type AcademicProgram = { id: string; code: string; name: string; faculty: string; studyForm: string; duration: number };
+export type DisciplinePage = PageResult<Discipline> & { academicPrograms: AcademicProgram[]; faculties: string[]; availableSemesters: number[] };
+export const emptyAcademicScope = { faculty: '', programId: '', year: '', semester: '', entryId: '' };
+export type AcademicScope = typeof emptyAcademicScope;
+const academicLevels = ['faculty', 'programId', 'year', 'semester', 'entryId'] as const;
+
+export function changeAcademicScope(scope: AcademicScope, key: keyof AcademicScope, value: string): AcademicScope {
+  const updated = { ...scope, [key]: value };
+  for (const child of academicLevels.slice(academicLevels.indexOf(key) + 1)) updated[child] = '';
+  return updated;
+}
+
+export function academicYears(programs: Pick<AcademicProgram, 'id' | 'faculty' | 'duration'>[], faculty: string, programId: string) {
+  const relevant = programs.filter(program => (!faculty || faculty === program.faculty) && (!programId || programId === program.id));
+  return Array.from({ length: Math.max(0, ...relevant.map(program => program.duration)) }, (_, index) => index + 1);
+}
 
 export function catalogPath(path: string, values: Record<string, string | number>) {
   const query = new URLSearchParams();

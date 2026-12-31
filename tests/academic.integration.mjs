@@ -39,6 +39,12 @@ test('MySQL păstrează contextul academic, blochează conflictele și împiedic
     assert.equal(listing.total, 1);
     const inserted = listing.items[0];
     assert.deepEqual([inserted.cohort, inserted.year, inserted.semester], [2023, 4, 1]);
+    const program = listing.academicPrograms.find(item => item.faculty === entry.faculty);
+    assert.ok(program?.id);
+    assert.equal(program.duration, 4);
+    assert.equal((await academic.list({ programId: program.id, year: '4' })).items[0].id, inserted.id);
+    assert.deepEqual((await academic.list({ programId: program.id, year: '4', semester: '2' })).availableSemesters, [1]);
+    assert.equal((await academic.list({ programId: program.id, year: '5' })).total, 0);
     await assert.rejects(() => importCurriculum(db, { entries: [{ ...entry, credits: 3 }], preview: false }), e => e.getStatus() === 409);
     const empty = await academic.detail(inserted.id);
     assert.equal(empty.averagePriceCents, null);

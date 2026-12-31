@@ -63,6 +63,8 @@ test('MySQL izolează anunțurile între titulari și auditează moderarea', asy
     const filtered = await listings.list({ entryId: entry.id, q: fixture, year: '1', semester: '2', programCode: program.code, kind: 'SALE', sort: 'price-desc' }, 'catalog', other);
     assert.equal(filtered.total, 1);
     assert.equal(filtered.items[0].id, created.id);
+    assert.equal((await listings.list({ faculty: faculty.name, programId: program.id, year: '1' }, 'catalog', other)).total, 1);
+    assert.equal((await listings.list({ faculty: 'Altă facultate sintetică', programId: program.id }, 'catalog', other)).total, 0);
     assert.equal((await listings.list({ entryId: entry.id, page: '2' }, 'catalog', other)).items.length, 0);
     assert.equal((await listings.list({ entryId: entry.id }, 'mine', other)).total, 0);
     const hidden = await listings.moderate(created.id, { status: 'HIDDEN', reason: 'Moderare sintetică' }, admin);
